@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /admin.html
+Disallow: /account.html
+Disallow: /messages.html
+Disallow: /settings.html
+Disallow: /notifications.html
+Sitemap: https://iyenagbegodswillgodswill-debug.github.io/-adventure-social/sitemap.xml
