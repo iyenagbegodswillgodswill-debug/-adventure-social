@@ -643,3 +643,16 @@ Commits: prototype `566ef6ee200e57e1b79af38e588384807d488d95`; Game Center `f2a8
 - [ ] No playable production build, realistic player assets, animation set or device performance tests exist yet. Do not claim otherwise.
 - [ ] No paid software, assets, hosting or services are approved.
 
+
+
+## Adventure Game Center — third-party games first (2026-11-29)
+
+- [x] Owner chose to pause development of Adventure-made games and first introduce games created by other developers, learning from established titles before attempting original game production again.
+- [x] Repositioned Game Center as an Adventure Game Lounge and added clear outbound destinations to CrazyGames and itch.io's browser-game catalogue.
+- [x] Removed the misleading direct launch of the unfinished football greybox from the Game Center. Adventure Football and other original concepts remain documented as future ideas, not playable releases.
+- [x] Clearly labels third-party games as externally hosted and not owned or created by Adventure.
+- [ ] Current first-stage integration opens the official game portals in a new tab; games are not yet embedded inside Adventure.
+- [ ] Before adding embedded partner games, review the provider's current licence/partner terms, attribution, advertising, cookies, privacy, age suitability, mobile support, content moderation and takedown process. Do not accept legal terms, register a partner account or enable monetisation without owner approval.
+- [ ] Select a small set of suitable games and verify they launch reliably on iPhone and Android before expanding the catalogue.
+- [ ] No changes were made to Adventure Social authentication, database, registration or release settings.
+
