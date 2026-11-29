@@ -669,3 +669,16 @@ Commits: prototype `566ef6ee200e57e1b79af38e588384807d488d95`; Game Center `f2a8
 - [ ] Test the updated Game Center on the owner's iPhone after Pages deploys; source commits alone do not prove deployment or successful external launches.
 - [ ] Before any embedded partner games, verify written embedding permission/licence, attribution, ads, cookies/privacy, age ratings, mobile support, content moderation and takedown terms. Do not accept terms, register or enable monetisation without explicit owner approval.
 - [ ] Curate additional titles only after checking publisher ownership, device compatibility, age suitability and whether they are genuinely playable from the intended device.
+
+
+## One Adventure Feed — cross-section publishing connections (2026-11-29)
+
+- [x] Confirmed the main Feed already combines member posts/photos/short videos with publisher-attributed News, approved music-video releases, active/approved Marketplace listings and published community events; content-type filters remain available.
+- [x] Expanded the Feed's Marketplace lookup from the latest 12 to the latest 40 active listings so more approved products can appear in the unified stream.
+- [x] Marketplace cards in the Feed now link to their exact listing; Marketplace cards link back to the Feed with the Marketplace filter selected and the matching listing highlighted.
+- [x] Marketplace submission notice and success message now explain that listings are reviewed first and automatically appear in the main Feed after approval. No duplicate post is created and pending listings are not exposed publicly.
+- [x] Added a direct Marketplace-to-main-Feed entry point.
+- [ ] The current News, music-video and event integrations are read-only feed cards sourced from their approved/published records; likes/comments are not yet shared across those content types.
+- [ ] Art House currently stores artwork locally on the device; it has no server-backed publish/share record yet, so it cannot automatically appear in the community Feed. Music Studio drafts and Game Lounge external destinations likewise are not community posts.
+- [ ] Next architecture phase: add a single shared “Share to Adventure Feed” publishing flow for eligible content (artwork, music releases, events and future media), with author attribution, source-type labels, moderation/approval rules, privacy checks and source links. Do not duplicate media or bypass existing review gates.
+- [ ] Do not change registration, authentication, database permissions, public moderation rules or release settings as part of the Feed unification without a reviewed migration and explicit owner approval.
