@@ -656,3 +656,16 @@ Commits: prototype `566ef6ee200e57e1b79af38e588384807d488d95`; Game Center `f2a8
 - [ ] Select a small set of suitable games and verify they launch reliably on iPhone and Android before expanding the catalogue.
 - [ ] No changes were made to Adventure Social authentication, database, registration or release settings.
 
+
+
+## Adventure Game Center — featured third-party titles and prototype retirement (2026-11-29)
+
+- [x] Removed the unfinished Adventure Football greybox card and its detail anchor from the public Game Center.
+- [x] Deleted the retired root-level `football-prototype.html` experiment from the repository; it is no longer an available project page.
+- [x] Added official destination cards for EA SPORTS FC 26 and Grand Theft Auto VI, plus CrazyGames and itch.io browser-game catalogues.
+- [x] Clearly labels commercial titles as publisher-owned external destinations, not games hosted, embedded, licensed or owned by Adventure.
+- [x] Added an explicit 18+ mature-content notice for Grand Theft Auto VI and noted its console requirements; do not present it as a browser or phone game.
+- [x] Kept the existing Adventure social app, authentication, database, registration and release settings unchanged.
+- [ ] Test the updated Game Center on the owner's iPhone after Pages deploys; source commits alone do not prove deployment or successful external launches.
+- [ ] Before any embedded partner games, verify written embedding permission/licence, attribution, ads, cookies/privacy, age ratings, mobile support, content moderation and takedown terms. Do not accept terms, register or enable monetisation without explicit owner approval.
+- [ ] Curate additional titles only after checking publisher ownership, device compatibility, age suitability and whether they are genuinely playable from the intended device.
