@@ -114,3 +114,23 @@ The Feed is text-only. Private voice messaging and one-to-one audio/video callin
 - [x] Main navigation now prioritises Home, Feed, Explore, Music and Messages, with secondary destinations grouped under More.
 - [x] Consistent navigation added to Music Hub, Music Studio, Messages, Support and Account.
 - [ ] Continue accessibility, keyboard, mobile layout and real-account usability testing before public launch.
+
+
+## Unified Adventure Feed — cross-section content routing (2026-11-29)
+
+The main Feed is the shared discovery stream. Existing integrations:
+- Member text/photo/short-video posts are native Feed posts.
+- News headlines are publisher-attributed read-only cards.
+- Approved music-video releases appear as Music videos.
+- Active/approved Marketplace listings appear as Marketplace cards.
+- Published community events appear as Events cards.
+
+Marketplace submissions remain pending and private until owner approval. Once active, they are automatically included in the main Feed. Feed-to-Marketplace and Marketplace-to-Feed links now target the matching listing and apply the Marketplace filter.
+
+Not yet unified as publishable Feed content:
+- Art House artwork is local-only; it needs a secure upload and publish workflow.
+- Music Studio drafts are not public releases; approved releases need a shared publish record.
+- Game Lounge is a directory of external games, not user-created posts.
+- News, music videos and events currently appear as read-only cards; shared Feed reactions/comments are a later phase.
+
+Next phase: one reusable “Share to Adventure Feed” flow for eligible content, with source-type labels, moderation and privacy rules, author attribution and deep links. Do not bypass existing approval gates or duplicate content records.
