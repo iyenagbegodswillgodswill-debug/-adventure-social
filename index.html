@@ -279,7 +279,19 @@ function showPage(page){
  if(!directory)loadFeed();
 }
 document.querySelectorAll('nav [data-page]').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.page)));
+const incomingFeedParams=new URLSearchParams(location.search);
+const incomingMarketplaceId=incomingFeedParams.get('marketplace');
+if(incomingMarketplaceId){
+ feedType='marketplace';
+ document.querySelectorAll('[data-feed-type]').forEach(button=>button.classList.toggle('active',button.dataset.feedType==='marketplace'));
+}
 showPage('feed');
+if(incomingMarketplaceId){
+ setTimeout(()=>{
+  const target=document.querySelector('[data-marketplace-post="'+CSS.escape(incomingMarketplaceId)+'"]');
+  if(target){target.scrollIntoView({behavior:'smooth',block:'center'});target.style.outline='3px solid var(--gold)';target.style.outlineOffset='3px';}
+ },2200);
+}
 
 document.querySelector('#feed-list')?.addEventListener('click',e=>{
  const sound=e.target.closest('[data-short-sound]');
