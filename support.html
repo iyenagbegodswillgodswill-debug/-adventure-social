@@ -30,4 +30,6 @@ $('#tickets').addEventListener('click',e=>{const b=e.target.closest('[data-id]')
 $('#new-ticket').addEventListener('submit',async e=>{e.preventDefault();const b=$('#send-ticket');b.disabled=true;const subject=$('#subject').value.trim(),category=$('#category').value,description=$('#description').value.trim();const{data,error}=await db.from('support_tickets').insert({user_id:user.id,subject,category,description}).select('id').single();if(error){say('#new-status','Could not create request: '+error.message);b.disabled=false;return}const{error:merr}=await db.from('support_ticket_messages').insert({ticket_id:data.id,sender_id:user.id,body:description});say('#new-status',merr?'Request created. Open it and send the details as a reply.':'Request sent. Follow replies in this page.');e.target.reset();await open(data.id);b.disabled=false});
 $('#reply-form').addEventListener('submit',async e=>{e.preventDefault();if(!active)return;const b=$('#send-reply');b.disabled=true;const{error}=await db.from('support_ticket_messages').insert({ticket_id:active,sender_id:user.id,body:$('#reply').value.trim()});b.disabled=false;if(error){say('#reply-status','Could not send: '+error.message);return}$('#reply').value='';say('#reply-status','Reply sent.');await open(active)});
 const{data:{session}}=await db.auth.getSession();user=session?.user||null;if(!user)$('#signed-out').classList.remove('hidden');else{$('#app').classList.remove('hidden');await load()}
-</script></body></html>
+</script>
+<script src="adventure-home.js?v=1" defer></script>
+</body></html>
