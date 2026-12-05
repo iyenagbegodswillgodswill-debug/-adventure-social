@@ -42,7 +42,7 @@ const params=new URLSearchParams(location.search);let viewer=null,profile=null,p
 function toast(msg){const el=$('#toast');el.textContent=msg;el.classList.remove('hidden');setTimeout(()=>el.classList.add('hidden'),2800)}
 function fmt(n){return Number(n||0).toLocaleString()}
 function age(date){const d=new Date(date);if(!date||isNaN(d))return 'Member';let m=(new Date().getFullYear()-d.getFullYear())*12+(new Date().getMonth()-d.getMonth());if(new Date().getDate()<d.getDate())m--;if(m<1)return 'Joined today';const y=Math.floor(m/12),r=m%12;return 'On Adventure for '+(y?y+' year'+(y===1?'':'s')+(r?' ':''):'')+(r?r+' month'+(r===1?'':'s'):'')}
-function personHtml(p){return '<div class="person"><div class="mini">'+(p.avatar_path?'<img src="'+esc(p.avatar_path)+'" alt="">':'🌍')+'</div><div class="detail"><strong>'+esc(p.display_name||'Adventure member')+'</strong><div class="muted">'+(p.username?'@'+esc(p.username):'Adventure member')+'</div></div></div>'}
+function personHtml(p){const initials=(p.display_name||'A').trim().slice(0,1).toUpperCase();return '<div class="person"><div class="mini">'+esc(initials)+'</div><div class="detail"><strong>'+esc(p.display_name||'Adventure member')+'</strong><div class="muted">'+(p.username?'@'+esc(p.username):'Adventure member')+'</div></div></div>'}
 function setTab(tab){document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));['posts','videos','friends'].forEach(k=>$('#profile-'+k).classList.toggle('hidden',k!==tab))}
 async function signedMedia(path){if(!path)return null;const {data,error}=await supabase.storage.from('adventure-post-media').createSignedUrl(path,3600);return error?null:data?.signedUrl||null}
 async function openList(which){const rows=which==='followers'?followers:which==='following'?following:which==='friends'?friends:[];$('#list-title').textContent=which[0].toUpperCase()+which.slice(1);$('#list-content').innerHTML=rows.length?rows.map(personHtml).join(''):'<div class="notice">No '+which+' yet.</div>';$('#list-modal').classList.remove('hidden')}
@@ -56,7 +56,7 @@ async function load(){
  if(!own&&!p.is_discoverable){$('#profile-state').textContent='This member has chosen not to appear in discovery.';return}
  $('#profile-state').classList.add('hidden');$('#profile-content').classList.remove('hidden');$('#content-card').classList.remove('hidden');
  $('#display-name').textContent=p.display_name||'Adventure member';$('#username').textContent=p.username?'@'+p.username:'';$('#bio').textContent=p.bio||'';$('#joined').textContent=age(p.created_at);
- if(p.avatar_path){const {data}=await supabase.storage.from('adventure-avatars').createSignedUrl(p.avatar_path,3600);if(data?.signedUrl)$('#avatar').innerHTML='<img src="'+esc(data.signedUrl)+'" alt="Profile photo">';}
+ $('#avatar').textContent=(p.display_name||'A').trim().slice(0,1).toUpperCase();
  $('#profile-actions').innerHTML=own?'<a class="btn primary" href="./account.html">Edit profile</a><a class="btn" href="./index.html">Create a post</a>':(viewer?'<button class="btn primary" id="follow-toggle">Follow</button><a class="btn" href="./messages.html">Message</a>':'<a class="btn primary" href="./account.html">Sign in to follow</a>');
  const [f1,f2,postResult]=await Promise.all([
   supabase.from('follows').select('follower_id').eq('followed_id',id),
