@@ -703,3 +703,14 @@ Commits: prototype `566ef6ee200e57e1b79af38e588384807d488d95`; Game Center `f2a8
 
 Latest posting fix commit: `d2511695597d377232a79dad776ef6c62d5830eb`.
 Latest service-worker cache commit: `ee8ff70318f35328da1458cffe8cd14d778dd785`.
+
+
+## Art House → Adventure Feed publishing (2026-12-05)
+
+- [x] Added a visible **Post to Adventure** action beside Save to My Gallery and Export PNG in Art House.
+- [x] The action exports the current drawing as PNG, checks the signed-in member session, creates a normal Adventure Feed post, then uploads the PNG to the existing private `adventure-post-media` bucket.
+- [x] Uses the existing authenticated post INSERT policy and author-owned media Storage policy; does not make the media bucket public or bypass moderation/security controls.
+- [x] Added progress, success and failure messages, plus a direct link back to the Feed after successful posting.
+- [x] Verified Art House inline JavaScript syntax after the change.
+- [x] Bumped app-shell cache to `adventure-preview-v36` and added Art House to the app shell.
+- [ ] Must still be end-to-end tested in a live signed-in browser; code saved and syntax-checked does not prove a real PNG upload or Pages deployment.
