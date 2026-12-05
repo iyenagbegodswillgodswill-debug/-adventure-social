@@ -175,13 +175,14 @@ $('#member-search').addEventListener('input',()=>{clearTimeout(searchTimer);sear
 function clearVoice(){voiceBlob=null;voiceDuration=0;if(voiceUrl)URL.revokeObjectURL(voiceUrl);voiceUrl=null;$('#voice-preview').style.display='none';$('#voice-preview-player').removeAttribute('src');$('#record-voice').classList.remove('recording');$('#record-voice').textContent='🎙️ Record voice';}
 let autoSendVoice=false,cancelVoiceHold=false,voicePointerHeld=false;
 async function beginVoiceCapture(autoSend){
+ autoSendVoice=!!autoSend;cancelVoiceHold=false;
  if(!activeId||!canInteract)return;
  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){toast('Voice recording is not supported in this browser.');return;}
  try{
   const stream=await navigator.mediaDevices.getUserMedia({audio:true});
   const mime=['audio/webm;codecs=opus','audio/mp4','audio/ogg;codecs=opus'].find(t=>MediaRecorder.isTypeSupported(t));
   mediaRecorder=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);
-  const recorder=mediaRecorder,chunks=[];recordStarted=Date.now();autoSendVoice=!!autoSend;cancelVoiceHold=false;
+  const recorder=mediaRecorder,chunks=[];recordStarted=Date.now();
   recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
   recorder.onstop=()=>{
    stream.getTracks().forEach(t=>t.stop());
