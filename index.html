@@ -410,7 +410,7 @@ async function loadFeed(){
  feedMessage.classList.toggle('hidden',feedCanInteract);
  if(eligibility.error)feedMessage.textContent='Adventure could not verify your posting status just now. You can still try to share; the server will check your account permissions securely.';
  else if(!feedCanInteract)feedMessage.textContent='Your account currently has interaction restrictions. You can still read the Feed; use the account page to appeal if you believe this is a mistake.';
- composer.classList.toggle('hidden',!canAttemptPost);
+ composer.classList.remove('hidden');
  host.innerHTML='<div class="feed-note">Loading the latest posts…</div>';
  const {data,error}=await supabase.from('posts').select('id,author_id,body,visibility,status,moderation_status,moderation_reason,likes_count,comments_count,created_at,media_type,media_path,media_mime,media_size_bytes,duration_seconds').eq('status','published').order('created_at',{ascending:false}).limit(40);
  if(error){feedPosts=[];feedProfiles={};feedComments=[];feedLiked.clear();await loadFeedExtras();document.querySelector('#feed-message').classList.remove('hidden');document.querySelector('#feed-message').textContent='Community posts are temporarily unavailable. News, music videos and public discoveries may still be shown below.';renderFeed();return;}
@@ -432,18 +432,53 @@ async function loadFeed(){
  await loadFeedExtras();renderFeed();
 }
 document.querySelector('#feed-post-form').addEventListener('submit',async e=>{
- e.preventDefault();if(!currentUser){location.href='./account.html';return;}
- const body=document.querySelector('#feed-post-body').value.trim()||(selectedFeedMedia?'Shared a '+(selectedFeedMedia.type.startsWith('video/')?'video':'photo'):'');if(!body){showToast('Write a caption or add media.');return;}
- const b=document.querySelector('#feed-post-submit');b.disabled=true;b.textContent='Preparing…';
- try{await finalizeFeedPhoto();}catch(err){b.disabled=false;b.textContent='Share Photo';showToast(err.message);return;}
- b.textContent='Sharing…';
- let payload={author_id:currentUser.id,body,visibility:document.querySelector('#feed-post-visibility').value};
- if(selectedFeedMedia){const id=crypto.randomUUID(),video=selectedFeedMedia.type.startsWith('video/'),ext=video?(selectedFeedMedia.type.includes('mp4')?'mp4':'webm'):(selectedFeedMedia.type==='image/png'?'png':selectedFeedMedia.type==='image/webp'?'webp':'jpg'),path=currentUser.id+'/'+id+'/media.'+ext;payload={...payload,id,media_type:video?'video':'image',media_path:path,media_mime:selectedFeedMedia.type,media_size_bytes:selectedFeedMedia.size,duration_seconds:video?(selectedFeedDuration||1):null};}
- const {data,error}=await supabase.from('posts').insert(payload).select('id').single();
- if(error){b.disabled=false;b.textContent='Share post';showToast('Post could not be shared: '+error.message);return;}
- if(selectedFeedMedia){const {error:uploadError}=await supabase.storage.from('adventure-post-media').upload(payload.media_path,selectedFeedMedia,{contentType:selectedFeedMedia.type,upsert:false});if(uploadError){await supabase.from('posts').delete().eq('id',data.id);b.disabled=false;b.textContent='Share post';showToast('Media upload failed. Post removed: '+uploadError.message);return;}}
- b.disabled=false;b.textContent='Share post';document.querySelector('#feed-post-body').value='';selectedFeedMedia=null;selectedFeedDuration=null;document.querySelector('#feed-media-file').value='';renderFeedMediaPreview();stopStudio();document.querySelector('#video-studio').classList.add('hidden');feedFilter='all';feedType='all';document.querySelectorAll('[data-feed-filter]').forEach(x=>x.classList.toggle('active',x.dataset.feedFilter==='all'));document.querySelectorAll('[data-feed-type]').forEach(x=>x.classList.toggle('active',x.dataset.feedType==='all'));await loadFeed();showToast('Your post is now on the Adventure Feed.');
-});
+  e.preventDefault();
+  const b=document.querySelector('#feed-post-submit');
+  if(b.disabled)return;
+  b.disabled=true;b.textContent='Checking…';
+  try{
+   const {data:{session},error:sessionError}=await supabase.auth.getSession();
+   if(sessionError)throw new Error('Could not check your sign-in: '+sessionError.message);
+   currentUser=session?.user||null;
+   if(!currentUser){b.disabled=false;b.textContent='Share post';showToast('Please sign in before sharing.');location.href='./account.html';return;}
+   const body=document.querySelector('#feed-post-body').value.trim()||(selectedFeedMedia?'Shared a '+(selectedFeedMedia.type.startsWith('video/')?'video':'photo'):'');
+   if(!body){b.disabled=false;b.textContent='Share post';showToast('Write something or add a photo/video first.');document.querySelector('#feed-post-body').focus();return;}
+   b.textContent='Preparing…';
+   await finalizeFeedPhoto();
+   let payload={author_id:currentUser.id,body,visibility:document.querySelector('#feed-post-visibility').value};
+   if(selectedFeedMedia){
+    const id=(globalThis.crypto?.randomUUID?.()||('post-'+Date.now()+'-'+Math.random().toString(36).slice(2)));
+    const video=selectedFeedMedia.type.startsWith('video/');
+    const ext=video?(selectedFeedMedia.type.includes('mp4')?'mp4':'webm'):(selectedFeedMedia.type==='image/png'?'png':selectedFeedMedia.type==='image/webp'?'webp':'jpg');
+    const path=currentUser.id+'/'+id+'/media.'+ext;
+    payload={...payload,id,media_type:video?'video':'image',media_path:path,media_mime:selectedFeedMedia.type,media_size_bytes:selectedFeedMedia.size,duration_seconds:video?(selectedFeedDuration||1):null};
+   }
+   b.textContent='Sharing…';
+   const {data,error}=await supabase.from('posts').insert(payload).select('id').single();
+   if(error)throw new Error('Post could not be saved: '+error.message);
+   if(selectedFeedMedia){
+    const {error:uploadError}=await supabase.storage.from('adventure-post-media').upload(payload.media_path,selectedFeedMedia,{contentType:selectedFeedMedia.type,upsert:false});
+    if(uploadError){
+     await supabase.from('posts').delete().eq('id',data.id);
+     throw new Error('Post text was saved but media upload failed: '+uploadError.message);
+    }
+   }
+   document.querySelector('#feed-post-body').value='';
+   selectedFeedMedia=null;selectedFeedDuration=null;
+   document.querySelector('#feed-media-file').value='';
+   renderFeedMediaPreview();stopStudio();
+   document.querySelector('#video-studio').classList.add('hidden');
+   feedFilter='all';feedType='all';
+   document.querySelectorAll('[data-feed-filter]').forEach(x=>x.classList.toggle('active',x.dataset.feedFilter==='all'));
+   document.querySelectorAll('[data-feed-type]').forEach(x=>x.classList.toggle('active',x.dataset.feedType==='all'));
+   await loadFeed();
+   showToast('Your post is now on the Adventure Feed.');
+  }catch(err){
+   showToast(err?.message||'Your post could not be shared. Please try again.');
+  }finally{
+   b.disabled=false;b.textContent='Share post';
+  }
+ });
 document.querySelector('#feed-list').addEventListener('click',async e=>{
  const like=e.target.closest('[data-like-post]');
  if(like){const id=like.dataset.likePost,liked=feedLiked.has(id);like.disabled=true;
