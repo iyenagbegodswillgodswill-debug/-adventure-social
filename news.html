@@ -44,4 +44,6 @@ function showStory(index){const i=state.items[index];if(!i)return;$("readerConte
 async function load(){ $("status").textContent="Loading the latest headlines…";$("refresh").disabled=true;try{const response=await fetch(API,{headers:{apikey:API_KEY}});if(!response.ok)throw new Error("News service returned "+response.status);const data=await response.json();state.items=Array.isArray(data.items)?data.items:[];$("status").textContent=state.items.length?"Updated "+dateLabel(data.updatedAt):"No stories are available right now. Please refresh shortly.";render();}catch(e){$("status").textContent="We could not load the news feed just now. Please try Refresh.";if(!state.items.length)$("stories").innerHTML='<div class="empty">News is temporarily unavailable. Your other Adventure features are unaffected.</div>';}finally{$("refresh").disabled=false;}}
 document.querySelectorAll(".filter").forEach(b=>b.onclick=()=>{document.querySelectorAll(".filter").forEach(x=>x.classList.remove("active"));b.classList.add("active");state.category=b.dataset.category;render();});
 $("region").onchange=e=>{state.region=e.target.value;render();};$("searchBtn").onclick=()=>{state.query=$("search").value.trim();render();};$("search").onkeydown=e=>{if(e.key==="Enter")$("searchBtn").click();};$("refresh").onclick=load;$("back").onclick=()=>$("reader").classList.remove("open");load();
-</script></body></html>
+</script>
+<script src="adventure-home.js?v=1" defer></script>
+</body></html>
