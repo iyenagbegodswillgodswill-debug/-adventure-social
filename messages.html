@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
+<script>document.documentElement.classList.add("adventure-auth-check")</script><style>html.adventure-auth-check body{visibility:hidden}</style>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#17324d"><title>Messages | Adventure</title>
 <style>
@@ -132,4 +133,5 @@ init().catch(()=>toast('Adventure Messages could not start. Please refresh.'));
 supabase.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT'){if(currentCall)finishCall(false);if(inboxChannel)supabase.removeChannel(inboxChannel);location.href='./account.html';}});
 </script>
 <script src="adventure-home.js?v=1" defer></script>
+<script type="module" src="./adventure-auth-guard.js?v=1"></script>
 </body></html>
