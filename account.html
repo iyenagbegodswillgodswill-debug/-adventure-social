@@ -132,6 +132,13 @@ async function loadProfile(user){
  if(error){notice($('#profile-message'),'Your profile could not be loaded: '+error.message,true);return;}
  $('#display-name').value=data.display_name||'';$('#username').value=data.username||'';$('#country').value=data.country||'';$('#bio').value=data.bio||'';$('#interests').value=(data.interests||[]).join(', ');$('#discoverable').checked=!!data.is_discoverable;
  showProfile(true);await loadMemberAppeals(user);await loadBlockedAccounts(user);
+ const requested=new URLSearchParams(location.search).get('next');
+ if(requested){
+  const destination=new URL(requested,location.href);
+  const accountPath=new URL('./account.html',location.href).pathname;
+  const appBase=new URL('./',location.href).pathname;
+  if(destination.origin===location.origin&&destination.pathname!==accountPath&&destination.pathname.startsWith(appBase)){location.replace(destination.href);return;}
+ }
 }
 $('#login-form').addEventListener('submit',async e=>{e.preventDefault();const b=$('#login-button');b.disabled=true;b.textContent='Signing in…';$('#login-message').classList.add('hidden');
  const {data,error}=await supabase.auth.signInWithPassword({email:$('#email').value.trim(),password:$('#password').value});
@@ -144,7 +151,7 @@ $('#signup-form').addEventListener('submit',async e=>{
  e.preventDefault();
  const b=$('#signup-button');b.disabled=true;b.textContent='Creating account…';
  const name=$('#signup-name').value.trim(),email=$('#signup-email').value.trim(),password=$('#signup-password').value;
- const {data,error}=await supabase.auth.signUp({email,password,options:{data:{display_name:name},emailRedirectTo:location.origin+location.pathname}});
+ const {data,error}=await supabase.auth.signUp({email,password,options:{data:{display_name:name},emailRedirectTo:location.origin+location.pathname+location.search}});
  if(error){notice($('#signup-message'),error.message,true);}
  else if(data.session&&data.user){notice($('#signup-message'),'Your Adventure account has been created. Welcome!');await loadProfile(data.user);}
  else{notice($('#signup-message'),'Almost there! Check your email and confirm your address to activate your Adventure account. Then return here and sign in.');}
