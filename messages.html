@@ -138,9 +138,9 @@ body{padding-bottom:calc(88px + env(safe-area-inset-bottom))!important}
 <div class="directory"><h3>Start a conversation</h3><div id="search-results" class="results"><div class="preview">Search for a discoverable member above.</div></div></div></aside>
 <section class="thread"><div id="thread-empty" class="welcome"><div class="symbol">✉️</div><h2>Make a connection</h2><p>Choose a conversation or find an Adventurer to send your first private message.</p></div>
 <div id="thread-view" class="hidden" style="display:flex;flex-direction:column;flex:1;min-height:0"><div class="thread-head"><button type="button" id="thread-back" aria-label="Back to chats">‹</button><div class="avatar" id="thread-avatar">A</div><div class="person"><strong id="thread-name">Adventurer</strong><small id="thread-handle">Private conversation</small></div><div class="thread-actions"><button class="call-btn" id="audio-call" type="button" title="Start audio call">☎ Audio</button><button class="call-btn" id="video-call" type="button" title="Start video call">▣ Video</button><button class="small-btn" id="report-member">Report</button><button class="small-btn danger" id="block-member">Block</button></div></div><div id="messages" class="messages" aria-live="polite"></div><form id="message-form" class="composer">
-<div class="voice-tools"><button type="button" id="record-voice">🎙️ Record voice</button><button type="button" id="voice-type">✨ Voice-to-text</button><span class="voice-note" id="voice-note-help">Voice notes are private to this conversation. Voice-to-text may be processed by your browser's speech service.</span></div><div class="write-tools"><label for="write-style">Writing style</label><select id="write-style" aria-label="AI writing style"><option value="improve">Improve writing</option><option value="friendly">Make friendly</option><option value="professional">Make professional</option><option value="shorten">Shorten</option><option value="expand">Expand</option><option value="grammar">Fix grammar</option></select><button type="button" id="ai-write-assist">✨ AI Write Assist</button><span id="write-status" role="status" aria-live="polite"></span></div>
+<div class="voice-tools"><button type="button" id="record-voice">🎙️ Record voice</button><button type="button" id="voice-type">🎤 Speak to type</button><span class="voice-note" id="voice-note-help">Voice notes are private to this conversation. Voice-to-text may be processed by your browser's speech service.</span></div><div class="write-tools"><label for="write-style">Writing style</label><select id="write-style" aria-label="AI writing style"><option value="improve">Improve writing</option><option value="friendly">Make friendly</option><option value="professional">Make professional</option><option value="shorten">Shorten</option><option value="expand">Expand</option><option value="grammar">Fix grammar</option></select><button type="button" id="ai-write-assist">✨ AI Write Assist</button><span id="write-status" role="status" aria-live="polite"></span></div>
 <div id="voice-preview" class="voice-preview"><audio id="voice-preview-player" controls></audio><button type="button" class="small-btn danger" id="discard-voice">Discard recording</button></div>
-<textarea id="message-body" maxlength="2000" placeholder="Write a message…" aria-label="Write a message"></textarea><button class="send" id="send-message" type="submit">Send</button></form></div></section></div>
+<textarea id="message-body" maxlength="2000" placeholder="Write a message… or tap Speak to type" aria-label="Write a message"></textarea><button class="send" id="send-message" type="submit">Send</button></form></div></section></div>
 </main>
 <div id="call-modal" class="call-modal hidden" role="dialog" aria-modal="true" aria-labelledby="call-title">
  <div class="call-card"><div style="font-size:12px;color:#0f8585;font-weight:850;letter-spacing:.08em">ADVENTURE CALL</div><h2 id="call-title">Calling…</h2><div id="call-status" class="call-status">Connecting securely…</div>
@@ -173,36 +173,65 @@ $('.sidebar').addEventListener('click',e=>{const ai=e.target.closest('[data-ai-o
 $('#search-results').addEventListener('click',e=>{const b=e.target.closest('[data-start]');if(b)startConversation(b.dataset.start);});
 $('#member-search').addEventListener('input',()=>{clearTimeout(searchTimer);searchTimer=setTimeout(searchMembers,250);});
 function clearVoice(){voiceBlob=null;voiceDuration=0;if(voiceUrl)URL.revokeObjectURL(voiceUrl);voiceUrl=null;$('#voice-preview').style.display='none';$('#voice-preview-player').removeAttribute('src');$('#record-voice').classList.remove('recording');$('#record-voice').textContent='🎙️ Record voice';}
-let autoSendVoice=false,cancelVoiceHold=false,voicePointerHeld=false;
-async function beginVoiceCapture(autoSend){
- autoSendVoice=!!autoSend;cancelVoiceHold=false;
+let cancelVoiceHold=false;
+async function beginVoiceCapture(){
  if(!activeId||!canInteract)return;
  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){toast('Voice recording is not supported in this browser.');return;}
  try{
   const stream=await navigator.mediaDevices.getUserMedia({audio:true});
   const mime=['audio/webm;codecs=opus','audio/mp4','audio/ogg;codecs=opus'].find(t=>MediaRecorder.isTypeSupported(t));
   mediaRecorder=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);
-  const recorder=mediaRecorder,chunks=[];recordStarted=Date.now();
+  const recorder=mediaRecorder,chunks=[];recordStarted=Date.now();cancelVoiceHold=false;
   recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
   recorder.onstop=()=>{
    stream.getTracks().forEach(t=>t.stop());
-   voiceDuration=Math.min(90,Math.max(1,Math.round((Date.now()-recordStarted)/1000)));
-   if(cancelVoiceHold){clearVoice();autoSendVoice=false;return;}
-   if((Date.now()-recordStarted)>90000){toast('Voice notes are limited to 90 seconds.');clearVoice();autoSendVoice=false;return;}
+   const elapsed=Date.now()-recordStarted;
+   voiceDuration=Math.min(90,Math.max(1,Math.round(elapsed/1000)));
+   $('#record-voice').classList.remove('recording');$('#record-voice').textContent='🎙️ Record voice';
+   if(cancelVoiceHold){clearVoice();return;}
+   if(elapsed>90000){toast('Voice notes are limited to 90 seconds.');clearVoice();return;}
    voiceBlob=new Blob(chunks,{type:recorder.mimeType||'audio/webm'});
-   if(voiceBlob.size>3*1024*1024){toast('Voice note is too large. Keep it under 3 MB.');clearVoice();autoSendVoice=false;return;}
+   if(voiceBlob.size>3*1024*1024){toast('Voice note is too large. Keep it under 3 MB.');clearVoice();return;}
    voiceUrl=URL.createObjectURL(voiceBlob);$('#voice-preview-player').src=voiceUrl;$('#voice-preview').style.display='flex';
-   $('#record-voice').classList.remove('recording');$('#record-voice').textContent='🎙️ Hold to record';
-   if(autoSendVoice){autoSendVoice=false;$('#message-form').requestSubmit();}
+   toast('Voice note ready. Tap Send when you are happy with it.');
   };
-  recorder.start();$('#record-voice').classList.add('recording');$('#record-voice').textContent='● Recording · release to send';if(autoSendVoice&&!voicePointerHeld)recorder.stop();
- }catch(err){autoSendVoice=false;toast('Microphone permission was not granted.');}
+  recorder.start();$('#record-voice').classList.add('recording');$('#record-voice').textContent='■ Stop recording';
+ }catch(err){toast('Microphone permission was not granted.');}
 }
-$('#record-voice').addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;e.preventDefault();if(mediaRecorder?.state==='recording')return;voicePointerHeld=true;beginVoiceCapture(true);});
-$('#record-voice').addEventListener('pointerup',e=>{voicePointerHeld=false;if(mediaRecorder?.state==='recording')mediaRecorder.stop();});
-$('#record-voice').addEventListener('pointercancel',()=>{voicePointerHeld=false;cancelVoiceHold=true;autoSendVoice=false;if(mediaRecorder?.state==='recording')mediaRecorder.stop();});
-$('#record-voice').addEventListener('pointerleave',()=>{voicePointerHeld=false;if(mediaRecorder?.state==='recording'){cancelVoiceHold=true;autoSendVoice=false;mediaRecorder.stop();}});
-$('#record-voice').addEventListener('click',e=>{if(e.detail!==0)return;if(mediaRecorder?.state==='recording'){mediaRecorder.stop();return;}beginVoiceCapture(false);});
+$('#record-voice').addEventListener('click',()=>{
+ if(mediaRecorder?.state==='recording'){mediaRecorder.stop();return;}
+ if(voiceBlob){clearVoice();}
+ beginVoiceCapture();
+});
+let dictationFinal='',dictationBase='';
+$('#voice-type').addEventListener('click',()=>{
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){toast('Live voice typing is not supported in this browser. Try Safari or Chrome with speech recognition enabled.');return;}
+ if(recognition){recognition.stop();return;}
+ if(!confirm('Your browser may send speech audio to its speech-recognition service to turn your words into text. Continue?'))return;
+ dictationBase=$('#message-body').value.trim();dictationFinal='';
+ recognition=new SR();recognition.lang=navigator.language||'en-US';recognition.continuous=true;recognition.interimResults=true;recognition.maxAlternatives=1;
+ recognition.onresult=e=>{
+  let interim='';
+  for(let i=e.resultIndex;i<e.results.length;i++){
+   const transcript=e.results[i][0].transcript;
+   if(e.results[i].isFinal)dictationFinal+=transcript+' ';
+   else interim+=transcript;
+  }
+  const spoken=(dictationFinal+interim).trim();
+  $('#message-body').value=[dictationBase,spoken].filter(Boolean).join(dictationBase&&spoken?' ':'').slice(0,2000);
+  $('#message-body').dispatchEvent(new Event('input',{bubbles:true}));
+ };
+ recognition.onerror=e=>{if(e.error!=='no-speech'&&e.error!=='aborted')toast('Voice typing stopped: '+e.error);};
+ recognition.onend=()=>{
+  const spoken=dictationFinal.trim();
+  $('#message-body').value=[dictationBase,spoken].filter(Boolean).join(dictationBase&&spoken?' ':'').slice(0,2000);
+  $('#voice-type').textContent='🎤 Speak to type';recognition=null;
+  $('#message-body').focus();
+ };
+ try{recognition.start();$('#voice-type').textContent='■ Stop voice typing';$('#message-body').placeholder='Listening… your words will appear here';}
+ catch(err){recognition=null;toast('Could not start voice typing. Please try again.');}
+});
 $('#discard-voice').addEventListener('click',clearVoice);
 $('#ai-write-assist').addEventListener('click',async()=>{
  const draft=$('#message-body').value.trim(),style=$('#write-style').value,button=$('#ai-write-assist'),status=$('#write-status');
