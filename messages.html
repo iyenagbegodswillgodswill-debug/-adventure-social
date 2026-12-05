@@ -173,7 +173,7 @@ $('.sidebar').addEventListener('click',e=>{const ai=e.target.closest('[data-ai-o
 $('#search-results').addEventListener('click',e=>{const b=e.target.closest('[data-start]');if(b)startConversation(b.dataset.start);});
 $('#member-search').addEventListener('input',()=>{clearTimeout(searchTimer);searchTimer=setTimeout(searchMembers,250);});
 function clearVoice(){voiceBlob=null;voiceDuration=0;if(voiceUrl)URL.revokeObjectURL(voiceUrl);voiceUrl=null;$('#voice-preview').style.display='none';$('#voice-preview-player').removeAttribute('src');$('#record-voice').classList.remove('recording');$('#record-voice').textContent='🎙️ Record voice';}
-let autoSendVoice=false,cancelVoiceHold=false;
+let autoSendVoice=false,cancelVoiceHold=false,voicePointerHeld=false;
 async function beginVoiceCapture(autoSend){
  if(!activeId||!canInteract)return;
  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){toast('Voice recording is not supported in this browser.');return;}
@@ -194,13 +194,13 @@ async function beginVoiceCapture(autoSend){
    $('#record-voice').classList.remove('recording');$('#record-voice').textContent='🎙️ Hold to record';
    if(autoSendVoice){autoSendVoice=false;$('#message-form').requestSubmit();}
   };
-  recorder.start();$('#record-voice').classList.add('recording');$('#record-voice').textContent='● Recording · release to send';
+  recorder.start();$('#record-voice').classList.add('recording');$('#record-voice').textContent='● Recording · release to send';if(autoSendVoice&&!voicePointerHeld)recorder.stop();
  }catch(err){autoSendVoice=false;toast('Microphone permission was not granted.');}
 }
-$('#record-voice').addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;e.preventDefault();if(mediaRecorder?.state==='recording')return;beginVoiceCapture(true);});
-$('#record-voice').addEventListener('pointerup',e=>{if(mediaRecorder?.state==='recording')mediaRecorder.stop();});
-$('#record-voice').addEventListener('pointercancel',()=>{cancelVoiceHold=true;autoSendVoice=false;if(mediaRecorder?.state==='recording')mediaRecorder.stop();});
-$('#record-voice').addEventListener('pointerleave',()=>{if(mediaRecorder?.state==='recording'){cancelVoiceHold=true;autoSendVoice=false;mediaRecorder.stop();}});
+$('#record-voice').addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;e.preventDefault();if(mediaRecorder?.state==='recording')return;voicePointerHeld=true;beginVoiceCapture(true);});
+$('#record-voice').addEventListener('pointerup',e=>{voicePointerHeld=false;if(mediaRecorder?.state==='recording')mediaRecorder.stop();});
+$('#record-voice').addEventListener('pointercancel',()=>{voicePointerHeld=false;cancelVoiceHold=true;autoSendVoice=false;if(mediaRecorder?.state==='recording')mediaRecorder.stop();});
+$('#record-voice').addEventListener('pointerleave',()=>{voicePointerHeld=false;if(mediaRecorder?.state==='recording'){cancelVoiceHold=true;autoSendVoice=false;mediaRecorder.stop();}});
 $('#record-voice').addEventListener('click',e=>{if(e.detail!==0)return;if(mediaRecorder?.state==='recording'){mediaRecorder.stop();return;}beginVoiceCapture(false);});
 $('#discard-voice').addEventListener('click',clearVoice);
 $('#ai-write-assist').addEventListener('click',async()=>{
