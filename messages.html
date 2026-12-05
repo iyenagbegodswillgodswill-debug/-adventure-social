@@ -130,4 +130,6 @@ function subscribeCallInbox(){if(inboxChannel)return;inboxChannel=supabase.chann
 async function init(){const {data:{session}}=await supabase.auth.getSession();user=session?.user||null;if(!user){$('#auth-notice').classList.remove('hidden');return;}$('#layout').classList.remove('hidden');const eligibility=await supabase.rpc('member_can_interact');canInteract=!!eligibility.data&&!eligibility.error;if(!canInteract)$('#restricted-notice').classList.remove('hidden');await loadConversations();subscribeCallInbox();}
 init().catch(()=>toast('Adventure Messages could not start. Please refresh.'));
 supabase.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT'){if(currentCall)finishCall(false);if(inboxChannel)supabase.removeChannel(inboxChannel);location.href='./account.html';}});
-</script></body></html>
+</script>
+<script src="adventure-home.js?v=1" defer></script>
+</body></html>
