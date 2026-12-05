@@ -320,3 +320,44 @@ body:has(.layout) .brand span,body:has(.cards) .brand span,body:has(.panel) .bra
   .adventure-nav .nav-item { font-size: 12px !important; }
   .adventure-nav .nav-item svg { width: 26px !important; height: 26px !important; }
 }
+
+
+/* User-selected accent is applied consistently across every Adventure surface. */
+:root{
+ --adv-gold:var(--theme-accent,#F04452)!important;
+ --adv-gold-bright:color-mix(in srgb,var(--theme-accent,#F04452) 78%,white)!important;
+ --adv-red:var(--theme-accent,#F04452)!important;
+ --adv-accent:var(--theme-accent,#F04452)!important;
+ --adv-accent-soft:color-mix(in srgb,var(--theme-accent,#F04452) 16%,transparent);
+}
+a, .brand span, .eyebrow, .back, .site-nav a, .site-nav summary,
+header a, .tag.accent, .post-actions .liked, .profile-badge{
+ color:var(--adv-gold-bright)!important;
+}
+button.primary,.btn.primary,.primary,.follow:not(.following),.submit-report,
+.hero-cta,.nav-create,.call-btn,.tabs button.active,.chip.active,
+.filters .chip.active,.filters button.active,.filters .filter.active{
+ background:linear-gradient(135deg,var(--adv-gold-bright),var(--adv-gold))!important;
+ border-color:var(--adv-gold)!important;color:#17130b!important;
+}
+button:hover,.btn:hover,.chip:hover,.choice:hover,
+input:focus,select:focus,textarea:focus,.settings-card:focus-within{
+ border-color:var(--adv-gold)!important;
+}
+button.active,.chip.active,.tabs button.active,.nav-item.active,
+.adventure-nav .nav-item[aria-current=page],.adventure-nav .nav-item.active{
+ color:var(--adv-gold-bright)!important;border-color:var(--adv-gold)!important;
+ background:var(--adv-accent-soft)!important;
+}
+.badge,.pill,.tag.selected,.profile-badge{
+ background:var(--adv-accent-soft)!important;color:var(--adv-gold-bright)!important;
+ border:1px solid color-mix(in srgb,var(--adv-gold) 45%,transparent)!important;
+}
+.notice,.preview-note,.feed-note,.toast,.privacy,.empty{
+ border-color:color-mix(in srgb,var(--adv-gold) 35%,var(--adv-line))!important;
+}
+.adventure-nav .nav-create,.theme-close{
+ background:linear-gradient(135deg,var(--adv-gold-bright),var(--adv-gold))!important;
+ color:#17130b!important;
+}
+:focus-visible{outline-color:var(--adv-gold-bright)!important}
