@@ -361,3 +361,18 @@ button.active,.chip.active,.tabs button.active,.nav-item.active,
  color:#17130b!important;
 }
 :focus-visible{outline-color:var(--adv-gold-bright)!important}
+
+
+/* Each choice also tints the page canvas and shared surfaces, not just buttons. */
+:root{
+ --adv-bg:var(--theme-bg,#100d10)!important;
+ --adv-surface:var(--theme-surface,#191418)!important;
+ --adv-surface-2:var(--theme-surface-2,#241b21)!important;
+ --adv-line:var(--theme-line,#3a2932)!important;
+}
+:root[data-theme="red"]{--theme-bg:#100d10;--theme-surface:#191418;--theme-surface-2:#241b21;--theme-line:#49303a}
+:root[data-theme="blue"]{--theme-bg:#0a1019;--theme-surface:#111b29;--theme-surface-2:#19283a;--theme-line:#2b4662}
+:root[data-theme="green"]{--theme-bg:#09140f;--theme-surface:#122019;--theme-surface-2:#1a2c22;--theme-line:#2c4d3b}
+:root[data-theme="purple"]{--theme-bg:#110d19;--theme-surface:#1b1426;--theme-surface-2:#281d38;--theme-line:#493563}
+:root[data-theme="orange"]{--theme-bg:#171009;--theme-surface:#21170f;--theme-surface-2:#302116;--theme-line:#604126}
+:root[data-theme="pink"]{--theme-bg:#170d14;--theme-surface:#21131d;--theme-surface-2:#301b2a;--theme-line:#60334f}
