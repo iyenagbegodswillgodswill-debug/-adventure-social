@@ -447,7 +447,7 @@ document.querySelector('#feed-post-form').addEventListener('submit',async e=>{
    await finalizeFeedPhoto();
    let payload={author_id:currentUser.id,body,visibility:document.querySelector('#feed-post-visibility').value};
    if(selectedFeedMedia){
-    const id=(globalThis.crypto?.randomUUID?.()||('post-'+Date.now()+'-'+Math.random().toString(36).slice(2)));
+    const id=(globalThis.crypto?.randomUUID?.()||'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)}));
     const video=selectedFeedMedia.type.startsWith('video/');
     const ext=video?(selectedFeedMedia.type==='video/quicktime'?'mov':selectedFeedMedia.type.includes('mp4')?'mp4':'webm'):(selectedFeedMedia.type==='image/png'?'png':selectedFeedMedia.type==='image/webp'?'webp':'jpg');
     const path=currentUser.id+'/'+id+'/media.'+ext;
