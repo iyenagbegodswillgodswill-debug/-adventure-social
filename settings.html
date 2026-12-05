@@ -8,4 +8,6 @@
 <section class="settings-card"><h2>Notifications</h2><p class="muted">Adventure notifications are available in the Alerts page. Device push-notification preferences are not yet available here.</p><a href="./notifications.html">Open notifications →</a></section>
 </main><script>
 const names={red:'Red',blue:'Blue',green:'Green',purple:'Purple',orange:'Orange',pink:'Pink'};function refresh(){const active=window.AdventureTheme.get();document.querySelectorAll('[data-theme]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.theme===active)));document.querySelector('#status').textContent='Selected colour: '+names[active]+'. Saved on this browser only.';}document.querySelectorAll('[data-theme]').forEach(b=>b.addEventListener('click',()=>{window.AdventureTheme.set(b.dataset.theme);refresh()}));refresh();
-</script></body></html>
+</script>
+<script src="adventure-home.js?v=1" defer></script>
+</body></html>
