@@ -152,4 +152,6 @@ async function signOut(){await supabase.auth.signOut();currentUser=null;showProf
 $('#logout').addEventListener('click',signOut);
 supabase.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT'){currentUser=null;showProfile(false);}});
 const {data:{session}}=await supabase.auth.getSession();if(session?.user){await loadProfile(session.user);}else{showProfile(false);}
-</script></body></html>
+</script>
+<script src="adventure-home.js?v=1" defer></script>
+</body></html>
