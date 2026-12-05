@@ -1,4 +1,4 @@
-const CACHE_NAME = "adventure-preview-v36";
+const CACHE_NAME = "adventure-preview-v37";
 const APP_SHELL = [
   "./adventure-auth-guard.js",
   "./adventure-home.js",
