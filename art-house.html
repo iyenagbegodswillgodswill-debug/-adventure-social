@@ -56,7 +56,7 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:4/3;background:#fff;bor
 <label>Canvas background<select id="background"><option value="#ffffff">White</option><option value="#fff4df">Warm cream</option><option value="#101820">Midnight</option><option value="#f3d5dc">Soft rose</option><option value="#d9eee7">Mint</option></select></label>
 <label>Text style<select id="textstyle"><option value="bold">Bold</option><option value="normal">Regular</option><option value="italic">Italic</option></select></label>
 </div>
-<div class="tools"><button type="button" class="primary" id="save-art">Save to My Gallery</button><button type="button" id="download-art">Export PNG</button><button type="button" id="reset-art">New artwork</button></div>
+<div class="tools"><button type="button" class="primary" id="save-art">Save to My Gallery</button><button type="button" class="primary" id="post-art">Post to Adventure</button><button type="button" id="download-art">Export PNG</button><button type="button" id="reset-art">New artwork</button></div><p class="sub" id="post-art-status" role="status" aria-live="polite">When your drawing is ready, tap Post to Adventure to share it on the main Feed.</p>
 </div>
 <div class="panel"><h2>🖼️ My Gallery</h2><p class="sub">Saved designs are private to this browser. Export a PNG to keep a separate copy.</p><div class="gallery" id="gallery"><div class="empty">Your gallery is ready. Create your first artwork above.</div></div></div>
 </section>
@@ -74,7 +74,9 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:4/3;background:#fff;bor
 </aside>
 </div>
 </div><div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script>
+<script type="module">
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.57.0';
+const supabase=createClient('https://fhjhbkbyglchiiunwohy.supabase.co','sb_publishable_hAnq_0mwuXZowP77K-xluA_yHRhlyhq',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 (()=>{
 const canvas=document.getElementById('artboard'),ctx=canvas.getContext('2d'),$=id=>document.getElementById(id);
 let drawing=false,mode='pen',last=null;
@@ -96,6 +98,43 @@ function getGallery(){try{return JSON.parse(localStorage.getItem(KEY)||'[]');}ca
 function setGallery(items){try{localStorage.setItem(KEY,JSON.stringify(items));return true;}catch{return false;}}
 async function save(){const blob=await png();if(!blob){toast('Could not save this artwork.');return;}const reader=new FileReader();reader.onload=()=>{const items=getGallery(),entry={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),title:$('title').value.trim()||'Untitled artwork',image:reader.result,created:new Date().toISOString()};items.unshift(entry);if(!setGallery(items.slice(0,24))){toast('Device storage is full. Export this PNG instead.');return;}renderGallery();toast('Saved to your gallery on this device.');};reader.readAsDataURL(blob);}
 function download(data,title){const a=document.createElement('a');a.href=data;a.download=(title||'adventure-artwork').replace(/[^a-z0-9-_]+/gi,'-').slice(0,55)+'.png';document.body.appendChild(a);a.click();a.remove();}
+$('post-art').onclick=async()=>{
+ const button=$('post-art'),status=$('post-art-status');
+ if(button.disabled)return;
+ button.disabled=true;button.textContent='Posting…';status.textContent='Checking your Adventure account…';
+ let createdPostId=null,uploadedPath=null;
+ try{
+  const {data:{session},error:sessionError}=await supabase.auth.getSession();
+  if(sessionError)throw sessionError;
+  const user=session?.user;
+  if(!user){location.href='./account.html?next='+encodeURIComponent('./art-house.html');return;}
+  const blob=await png();
+  if(!blob)throw new Error('Your drawing could not be prepared. Please try again.');
+  if(blob.size>25*1024*1024)throw new Error('This artwork is too large to upload. Please reduce its size and try again.');
+  const postId=globalThis.crypto?.randomUUID?.()||('xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)}));
+  const title=$('title').value.trim()||'Untitled artwork';
+  const caption='🎨 Created in Adventure Art House: '+title;
+  const path=user.id+'/'+postId+'/artwork.png';
+  status.textContent='Adding your artwork to the Adventure Feed…';
+  const {error:insertError}=await supabase.from('posts').insert({id:postId,author_id:user.id,body:caption,visibility:'public',media_type:'image',media_path:path,media_mime:'image/png',media_size_bytes:blob.size}).select('id').single();
+  if(insertError)throw new Error('Adventure could not create the post: '+insertError.message);
+  createdPostId=postId;
+  status.textContent='Uploading your drawing…';
+  const {error:uploadError}=await supabase.storage.from('adventure-post-media').upload(path,blob,{contentType:'image/png',upsert:false});
+  if(uploadError){await supabase.from('posts').delete().eq('id',postId);createdPostId=null;throw new Error('The post was created but the artwork upload failed: '+uploadError.message);}
+  uploadedPath=path;
+  status.textContent='Your artwork is now posted on Adventure!';
+  toast('Artwork posted to the Adventure Feed.');
+  button.textContent='Posted ✓';
+  const go=document.createElement('a');go.href='./index.html#feed-list';go.className='button primary';go.textContent='View on Adventure Feed';go.style.marginLeft='6px';button.insertAdjacentElement('afterend',go);
+ }catch(error){
+  if(createdPostId&&!uploadedPath)await supabase.from('posts').delete().eq('id',createdPostId);
+  status.textContent='Could not post artwork: '+(error?.message||'Please try again.');
+  toast('Post failed: '+(error?.message||'Please try again.'));
+ }finally{
+  if(button.textContent!=='Posted ✓'){button.disabled=false;button.textContent='Post to Adventure';}
+ }
+};
 $('save-art').onclick=save;
 $('download-art').onclick=async()=>{const blob=await png();if(!blob)return;const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=( $('title').value.trim()||'adventure-artwork').replace(/[^a-z0-9-_]+/gi,'-')+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),1200);toast('PNG export started.');};
 $('reset-art').onclick=()=>{if(confirm('Start a new artwork? Unsaved changes will be cleared.')){paintBackground();$('title').value='';}};
