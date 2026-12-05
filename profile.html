@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#09090b">
+<title>Profile · Adventure</title>
+<link rel="stylesheet" href="./adventure-theme.css"><script defer src="./adventure-theme.js"></script><script defer src="./adventure-language.js"></script>
+<style>
+:root{--bg:#f4f5f6;--card:#fff;--ink:#171717;--muted:#737373;--line:#e8e8e8;--gold:#d5a638;--dark:#151515}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,sans-serif;padding-bottom:90px}a{color:inherit}button{font:inherit;cursor:pointer}.wrap{width:min(100% - 24px,900px);margin:22px auto}.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}.brand{font-size:23px;font-weight:900;letter-spacing:-1px}.brand span{color:var(--gold)}.topbar a{text-decoration:none;font-size:13px;font-weight:750}.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;margin-bottom:14px}.identity{display:flex;gap:18px;align-items:center}.avatar{width:92px;height:92px;border-radius:50%;background:#eee;display:grid;place-items:center;overflow:hidden;flex-shrink:0;font-size:36px;font-weight:850}.avatar img{width:100%;height:100%;object-fit:cover}.name{font-size:24px;font-weight:850;letter-spacing:-.5px;margin:0}.handle,.muted{color:var(--muted);font-size:13px}.bio{white-space:pre-wrap;margin:9px 0 0}.actions{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}.btn{border:1px solid var(--line);border-radius:10px;background:#fff;padding:9px 14px;font-weight:750}.btn.primary{background:var(--dark);color:white;border-color:var(--dark)}.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:18px}.stat{background:#f7f7f7;border-radius:12px;padding:12px 7px;text-align:center}.stat strong{display:block;font-size:20px}.stat span{display:block;color:var(--muted);font-size:11px}.tabs{display:flex;gap:8px;overflow:auto;border-bottom:1px solid var(--line);margin:0 0 14px}.tab{border:0;background:transparent;padding:10px 13px;color:var(--muted);font-weight:750;white-space:nowrap;border-bottom:2px solid transparent}.tab.active{color:var(--ink);border-color:var(--gold)}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.tile{aspect-ratio:1/1;border-radius:10px;overflow:hidden;background:#eee;position:relative}.tile img,.tile video{width:100%;height:100%;object-fit:cover}.tile .play{position:absolute;right:8px;top:7px;color:white;text-shadow:0 1px 6px #000;font-size:20px}.list{display:grid;gap:8px}.person{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--line);border-radius:12px}.person .mini{width:42px;height:42px;border-radius:50%;background:#eee;display:grid;place-items:center;overflow:hidden}.person .mini img{width:100%;height:100%;object-fit:cover}.person .detail{flex:1;min-width:0}.notice{padding:14px;border-radius:12px;background:#f7f7f7;color:var(--muted);font-size:13px}.hidden{display:none!important}.modal{position:fixed;inset:0;background:#0008;z-index:10000;display:grid;place-items:center;padding:18px}.modal-card{width:min(100%,480px);max-height:75vh;overflow:auto;background:#fff;border-radius:17px;padding:18px}.modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.modal-head h2{font-size:18px;margin:0}.toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#171717;color:white;padding:11px 16px;border-radius:12px;z-index:10001;font-size:13px;max-width:90vw}.join{font-size:12px;color:var(--muted);margin-top:7px}
+@media(max-width:560px){.wrap{margin:12px auto}.card{padding:15px}.identity{align-items:flex-start;gap:12px}.avatar{width:74px;height:74px}.name{font-size:20px}.stats{grid-template-columns:repeat(3,1fr)}.stat strong{font-size:18px}.grid{gap:4px}}
+</style></head>
+<body>
+<div class="wrap">
+ <div class="topbar"><a href="./index.html" class="brand">adventure<span>.</span></a><a href="./account.html">Account settings</a></div>
+ <section class="card">
+  <div id="profile-state" class="notice">Loading profile…</div>
+  <div id="profile-content" class="hidden">
+   <div class="identity"><div class="avatar" id="avatar">A</div><div style="min-width:0"><h1 class="name" id="display-name">Adventure member</h1><div class="handle" id="username"></div><p class="bio" id="bio"></p><div class="join" id="joined"></div></div></div>
+   <div class="actions" id="profile-actions"></div>
+   <div class="stats">
+    <button class="stat" data-open-list="posts"><strong id="posts-count">0</strong><span>Posts</span></button>
+    <button class="stat" data-open-list="followers"><strong id="followers-count">0</strong><span>Followers</span></button>
+    <button class="stat" data-open-list="following"><strong id="following-count">0</strong><span>Following</span></button>
+    <button class="stat" data-open-list="friends"><strong id="friends-count">0</strong><span>Friends</span></button>
+    <div class="stat"><strong id="likes-count">0</strong><span>Likes received</span></div>
+   </div>
+   <div class="join" id="video-count"></div>
+  </div>
+ </section>
+ <section class="card hidden" id="content-card">
+  <div class="tabs"><button class="tab active" data-tab="posts">Posts</button><button class="tab" data-tab="videos">Videos</button><button class="tab" data-tab="friends">Friends</button></div>
+  <div id="profile-posts" class="grid"></div><div id="profile-videos" class="grid hidden"></div><div id="profile-friends" class="list hidden"></div>
+ </section>
+</div>
+<div id="list-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="list-title"><div class="modal-card"><div class="modal-head"><h2 id="list-title">People</h2><button class="btn" id="close-list">Close</button></div><div id="list-content" class="list"></div></div></div>
+<div id="toast" class="toast hidden" role="status"></div>
+<script type="module">
+import {createClient} from 'https://esm.sh/@supabase/supabase-js@2.57.0';
+const supabase=createClient('https://fhjhbkbyglchiiunwohy.supabase.co','sb_publishable_hAnq_0mwuXZowP77K-xluA_yHRhlyhq',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+const $=s=>document.querySelector(s), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const params=new URLSearchParams(location.search);let viewer=null,profile=null,posts=[],followers=[],following=[],friends=[];
+function toast(msg){const el=$('#toast');el.textContent=msg;el.classList.remove('hidden');setTimeout(()=>el.classList.add('hidden'),2800)}
+function fmt(n){return Number(n||0).toLocaleString()}
+function age(date){const d=new Date(date);if(!date||isNaN(d))return 'Member';let m=(new Date().getFullYear()-d.getFullYear())*12+(new Date().getMonth()-d.getMonth());if(new Date().getDate()<d.getDate())m--;if(m<1)return 'Joined today';const y=Math.floor(m/12),r=m%12;return 'On Adventure for '+(y?y+' year'+(y===1?'':'s')+(r?' ':''):'')+(r?r+' month'+(r===1?'':'s'):'')}
+function personHtml(p){return '<div class="person"><div class="mini">'+(p.avatar_path?'<img src="'+esc(p.avatar_path)+'" alt="">':'🌍')+'</div><div class="detail"><strong>'+esc(p.display_name||'Adventure member')+'</strong><div class="muted">'+(p.username?'@'+esc(p.username):'Adventure member')+'</div></div></div>'}
+function setTab(tab){document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));['posts','videos','friends'].forEach(k=>$('#profile-'+k).classList.toggle('hidden',k!==tab))}
+async function signedMedia(path){if(!path)return null;const {data,error}=await supabase.storage.from('adventure-post-media').createSignedUrl(path,3600);return error?null:data?.signedUrl||null}
+async function openList(which){const rows=which==='followers'?followers:which==='following'?following:which==='friends'?friends:[];$('#list-title').textContent=which[0].toUpperCase()+which.slice(1);$('#list-content').innerHTML=rows.length?rows.map(personHtml).join(''):'<div class="notice">No '+which+' yet.</div>';$('#list-modal').classList.remove('hidden')}
+async function load(){
+ const {data:{session}}=await supabase.auth.getSession();viewer=session?.user||null;
+ const id=params.get('id')||viewer?.id;
+ if(!id){$('#profile-state').textContent='Sign in to view your Adventure profile.';const a=document.createElement('a');a.href='./account.html';a.textContent='Sign in';a.className='btn primary';$('#profile-state').append(' ',a);return}
+ const {data:p,error}=await supabase.from('profiles').select('id,username,display_name,bio,country,avatar_path,created_at,is_discoverable').eq('id',id).maybeSingle();
+ if(error||!p){$('#profile-state').textContent='This profile could not be loaded, or it is not available.';return}
+ profile=p;const own=viewer?.id===p.id;
+ if(!own&&!p.is_discoverable){$('#profile-state').textContent='This member has chosen not to appear in discovery.';return}
+ $('#profile-state').classList.add('hidden');$('#profile-content').classList.remove('hidden');$('#content-card').classList.remove('hidden');
+ $('#display-name').textContent=p.display_name||'Adventure member';$('#username').textContent=p.username?'@'+p.username:'';$('#bio').textContent=p.bio||'';$('#joined').textContent=age(p.created_at);
+ if(p.avatar_path){const {data}=await supabase.storage.from('adventure-avatars').createSignedUrl(p.avatar_path,3600);if(data?.signedUrl)$('#avatar').innerHTML='<img src="'+esc(data.signedUrl)+'" alt="Profile photo">';}
+ $('#profile-actions').innerHTML=own?'<a class="btn primary" href="./account.html">Edit profile</a><a class="btn" href="./index.html">Create a post</a>':(viewer?'<button class="btn primary" id="follow-toggle">Follow</button><a class="btn" href="./messages.html">Message</a>':'<a class="btn primary" href="./account.html">Sign in to follow</a>');
+ const [f1,f2,postResult]=await Promise.all([
+  supabase.from('follows').select('follower_id').eq('followed_id',id),
+  supabase.from('follows').select('followed_id').eq('follower_id',id),
+  supabase.from('posts').select('id,body,media_type,media_path,created_at').eq('author_id',id).eq('status','published').order('created_at',{ascending:false}).limit(100)
+ ]);
+ if(!f1.error)followers=f1.data||[];if(!f2.error)following=f2.data||[];if(!postResult.error)posts=postResult.data||[];
+ const followerIds=followers.map(x=>x.follower_id),followingIds=following.map(x=>x.followed_id);
+ const mutualIds=followerIds.filter(uid=>followingIds.includes(uid));
+ const ids=[...new Set([...followerIds,...followingIds,...mutualIds])];
+ let people={};
+ if(ids.length){const {data}=await supabase.from('profiles').select('id,username,display_name,avatar_path').in('id',ids);for(const x of data||[])people[x.id]=x;}
+ followers=followers.map(x=>people[x.follower_id]).filter(Boolean);following=following.map(x=>people[x.followed_id]).filter(Boolean);friends=mutualIds.map(uid=>people[uid]).filter(Boolean);
+ $('#posts-count').textContent=fmt(posts.length);$('#followers-count').textContent=fmt(followers.length);$('#following-count').textContent=fmt(following.length);$('#friends-count').textContent=fmt(friends.length);
+ const postIds=posts.map(x=>x.id);let likes=0;
+ if(postIds.length){const {count,error}=await supabase.from('post_likes').select('post_id',{count:'exact',head:true}).in('post_id',postIds);if(!error)likes=count||0;}
+ $('#likes-count').textContent=fmt(likes);const videos=posts.filter(x=>x.media_type==='video');$('#video-count').textContent=fmt(videos.length)+' videos posted';
+ async function renderTiles(rows,target){const host=$(target);host.innerHTML='';if(!rows.length){host.innerHTML='<div class="notice">Nothing posted here yet.</div>';return}for(const post of rows){const tile=document.createElement('a');tile.className='tile';tile.href='./index.html?post='+encodeURIComponent(post.id);if(post.media_path){const url=await signedMedia(post.media_path);if(url){if(post.media_type==='video'){tile.innerHTML='<video muted playsinline preload="metadata" src="'+esc(url)+'"></video><span class="play">▶</span>'}else tile.innerHTML='<img loading="lazy" src="'+esc(url)+'" alt="Post photo">';}else tile.textContent=post.body||'Media unavailable'}else{tile.style.cssText='display:grid;place-items:center;padding:12px;text-decoration:none;font-size:13px;overflow-wrap:anywhere';tile.textContent=post.body||'Text post'}host.append(tile)}}
+ await renderTiles(posts,'#profile-posts');await renderTiles(videos,'#profile-videos');
+ $('#profile-friends').innerHTML=friends.length?friends.map(personHtml).join(''):'<div class="notice">Your mutual-follow friends will appear here.</div>';
+ $('#profile-content').dataset.own=String(own);
+ const followBtn=$('#follow-toggle');if(followBtn){const {data:rel}=await supabase.from('follows').select('followed_id').eq('follower_id',viewer.id).eq('followed_id',id).maybeSingle();followBtn.textContent=rel?'Following':'Follow';followBtn.addEventListener('click',async()=>{followBtn.disabled=true;const res=rel?await supabase.from('follows').delete().eq('follower_id',viewer.id).eq('followed_id',id):await supabase.from('follows').insert({follower_id:viewer.id,followed_id:id});if(res.error)toast(res.error.message);else{toast(rel?'Unfollowed':'Now following');location.reload()}followBtn.disabled=false})}
+}
+document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.tab)));
+document.querySelectorAll('[data-open-list]').forEach(b=>b.addEventListener('click',()=>openList(b.dataset.openList)));
+$('#close-list').addEventListener('click',()=>$('#list-modal').classList.add('hidden'));
+$('#list-modal').addEventListener('click',e=>{if(e.target.id==='list-modal')$('#list-modal').classList.add('hidden')});
+load().catch(e=>{$('#profile-state').textContent='Could not load profile: '+e.message});
+</script>
+</body></html>
