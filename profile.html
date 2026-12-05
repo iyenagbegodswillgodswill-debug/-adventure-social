@@ -37,6 +37,7 @@
 <div id="toast" class="toast hidden" role="status"></div>
 <script type="module">
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2.57.0';
+import {avatarDataUrl} from './adventure-avatars.js';
 const supabase=createClient('https://fhjhbkbyglchiiunwohy.supabase.co','sb_publishable_hAnq_0mwuXZowP77K-xluA_yHRhlyhq',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const $=s=>document.querySelector(s), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const params=new URLSearchParams(location.search);let viewer=null,profile=null,posts=[],followers=[],following=[],friends=[];
@@ -58,6 +59,7 @@ async function load(){
  $('#profile-state').classList.add('hidden');$('#profile-content').classList.remove('hidden');$('#content-card').classList.remove('hidden');
  $('#display-name').textContent=p.display_name||'Adventure member';$('#username').textContent=p.username?'@'+p.username:'';$('#bio').textContent=p.bio||'';$('#joined').textContent=age(p.created_at);
  $('#avatar').textContent=(p.display_name||'A').trim().slice(0,1).toUpperCase();
+ if(p.avatar_path){let avatarUrl=avatarDataUrl(p.avatar_path);if(!avatarUrl){const {data:avatarData}=await supabase.storage.from('adventure-avatars').createSignedUrl(p.avatar_path,3600);avatarUrl=avatarData?.signedUrl||null;}if(avatarUrl){const image=document.createElement('img');image.src=avatarUrl;image.alt=(p.display_name||'Member')+' profile picture';$('#avatar').textContent='';$('#avatar').append(image);}}
  $('#profile-actions').innerHTML=own?'<a class="btn primary" href="./account.html">Edit profile</a><a class="btn" href="./index.html">Create a post</a>':(viewer?'<button class="btn primary" id="follow-toggle">Follow</button><a class="btn" href="./messages.html">Message</a>':'<a class="btn primary" href="./account.html">Sign in to follow</a>');
  const [f1,f2,postResult]=await Promise.all([
   supabase.from('follows').select('follower_id').eq('followed_id',id),
