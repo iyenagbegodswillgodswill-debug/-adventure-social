@@ -54,4 +54,6 @@ footer{text-align:center;color:#83909a;font-size:11px;padding:20px;border-top:1p
 <script>
 (()=>{const buttons=[...document.querySelectorAll(".filter")],cards=[...document.querySelectorAll("#games .card")],count=document.getElementById("game-count");buttons.forEach(button=>button.addEventListener("click",()=>{const filter=button.dataset.filter;buttons.forEach(item=>item.setAttribute("aria-pressed",String(item===button)));let shown=0;cards.forEach(card=>{const visible=filter==="all"||card.dataset.category===filter;card.hidden=!visible;if(visible)shown++;});count.textContent=shown+" "+(shown===1?"concept":"concepts");}));})();
 </script>
+
+<script src="adventure-home.js?v=1" defer></script>
 </body></html>
