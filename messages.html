@@ -162,7 +162,7 @@ async function loadConversations(){const {data,error}=await supabase.from('direc
 const latest={};if(conversations.length){const m=await supabase.from('direct_messages').select('conversation_id,sender_id,body,created_at').in('conversation_id',conversations.map(c=>c.id)).order('created_at',{ascending:false}).limit(200);for(const x of m.data||[])if(!latest[x.conversation_id])latest[x.conversation_id]=x;}
 renderConversations(latest);if(activeId&&!conversations.some(c=>c.id===activeId)){activeId=null;closeThread();}}
 function closeThread(){$('#layout').classList.remove('chat-open');if(channel){supabase.removeChannel(channel);channel=null;}if(aiChannel){supabase.removeChannel(aiChannel);aiChannel=null;}aiMode=false;$('#thread-view').classList.add('hidden');$('#thread-empty').classList.remove('hidden');}
-async function openConversation(id){const c=conversations.find(x=>x.id===id);if(!c)return;$('#layout').classList.add('chat-open');if(aiChannel){supabase.removeChannel(aiChannel);aiChannel=null;}aiMode=false;$('.thread-actions').classList.remove('hidden');$('.voice-tools').classList.remove('hidden');$('#record-voice').classList.remove('hidden');$('#voice-note-help').textContent='Voice notes are private to this conversation. Voice-to-text may be processed by your browser\'s speech service.';$('#voice-preview').classList.remove('hidden');$('#message-body').placeholder='Write a message…';activeId=id;activePerson=profileFor(c);$('#thread-empty').classList.add('hidden');$('#thread-view').classList.remove('hidden');$('#thread-avatar').textContent=initials(activePerson);$('#thread-name').textContent=activePerson.display_name||'Adventure member';$('#thread-handle').textContent=activePerson.username?'@'+activePerson.username:'Private conversation';$('#message-form').classList.toggle('hidden',!canInteract);callButtons(!canInteract);await loadMessages();if(channel)supabase.removeChannel(channel);channel=supabase.channel('dm-'+id).on('postgres_changes',{event:'INSERT',schema:'public',table:'direct_messages',filter:'conversation_id=eq.'+id},async payload=>{if(payload.new.sender_id!==user.id)await loadMessages();await loadConversations();}).subscribe();}
+async function openConversation(id){const c=conversations.find(x=>x.id===id);if(!c)return;if(mediaRecorder?.state==='recording'){cancelVoiceHold=true;mediaRecorder.stop();}clearVoice();$('#layout').classList.add('chat-open');if(aiChannel){supabase.removeChannel(aiChannel);aiChannel=null;}aiMode=false;$('.thread-actions').classList.remove('hidden');$('.voice-tools').classList.remove('hidden');$('#record-voice').classList.remove('hidden');$('#voice-note-help').textContent='Voice notes are private to this conversation. Voice-to-text may be processed by your browser\'s speech service.';$('#voice-preview').classList.remove('hidden');$('#message-body').placeholder='Write a message…';activeId=id;activePerson=profileFor(c);$('#thread-empty').classList.add('hidden');$('#thread-view').classList.remove('hidden');$('#thread-avatar').textContent=initials(activePerson);$('#thread-name').textContent=activePerson.display_name||'Adventure member';$('#thread-handle').textContent=activePerson.username?'@'+activePerson.username:'Private conversation';$('#message-form').classList.toggle('hidden',!canInteract);callButtons(!canInteract);await loadMessages();if(channel)supabase.removeChannel(channel);channel=supabase.channel('dm-'+id).on('postgres_changes',{event:'INSERT',schema:'public',table:'direct_messages',filter:'conversation_id=eq.'+id},async payload=>{if(payload.new.sender_id!==user.id)await loadMessages();await loadConversations();}).subscribe();}
 async function loadMessages(){if(!activeId)return;const {data,error}=await supabase.from('direct_messages').select('id,sender_id,body,message_type,media_path,duration_seconds,created_at').eq('conversation_id',activeId).order('created_at',{ascending:true}).limit(100);if(error){$('#messages').innerHTML='<div class="notice">Messages could not be loaded.</div>';return;}$('#messages').innerHTML='';for(const m of data||[]){const mine=m.sender_id===user.id;let media='';if(m.message_type==='voice'&&m.media_path){const signed=await supabase.storage.from('adventure-voice').createSignedUrl(m.media_path,300);if(signed.data?.signedUrl)media='<audio controls preload="none" src="'+esc(signed.data.signedUrl)+'"></audio>';}const label=m.message_type==='voice'?'🎙️ Voice message · '+esc(m.duration_seconds||0)+' sec':'';const transcript=m.message_type==='voice'&&m.body!=='Voice message'?'<div>'+esc(m.body)+'</div>':'';$('#messages').insertAdjacentHTML('beforeend','<div class="bubble-row '+(mine?'mine':'')+'"><div><div class="bubble">'+(m.message_type==='voice'?label+transcript:esc(m.body))+media+'</div><div class="time">'+new Date(m.created_at).toLocaleString()+'</div></div></div>');}if(!data?.length)$('#messages').innerHTML='<div class="notice">No messages yet. Say hello 👋</div>';$('#messages').scrollTop=$('#messages').scrollHeight;}
 async function openAiChat(){$('#layout').classList.add('chat-open');if(channel){supabase.removeChannel(channel);channel=null;}if(aiChannel){supabase.removeChannel(aiChannel);aiChannel=null;}aiMode=true;activeId=null;activePerson=null;$('#thread-empty').classList.add('hidden');$('#thread-view').classList.remove('hidden');$('#thread-avatar').textContent='✦';$('#thread-name').textContent='Adventure AI';$('#thread-handle').textContent='AI assistant · private chat';$('.thread-actions').classList.add('hidden');$('.voice-tools').classList.remove('hidden');$('#record-voice').classList.add('hidden');$('#voice-preview').classList.add('hidden');$('#voice-note-help').textContent='Voice recording and calls are available in conversations with other members. Use Voice-to-text here to dictate to Adventure AI.';$('#voice-type').classList.remove('hidden');$('#message-form').classList.toggle('hidden',!canInteract);$('#message-body').placeholder='Message Adventure AI…';$('#message-body').value='';$('#send-message').textContent='Send';await loadAiMessages();aiChannel=supabase.channel('adventure-ai-'+user.id).on('postgres_changes',{event:'INSERT',schema:'public',table:'adventure_ai_messages',filter:'user_id=eq.'+user.id},()=>{if(aiMode)loadAiMessages();}).subscribe();}
 async function loadAiMessages(){if(!user||!aiMode)return;const {data,error}=await supabase.from('adventure_ai_messages').select('id,role,body,created_at').eq('user_id',user.id).order('created_at',{ascending:true}).limit(100);if(error){$('#messages').innerHTML='<div class="notice">Adventure AI chat history could not be loaded. Please refresh.</div>';return;}$('#messages').innerHTML='';for(const m of data||[]){const mine=m.role==='user';$('#messages').insertAdjacentHTML('beforeend','<div class="bubble-row '+(mine?'mine':'')+'"><div><div class="bubble">'+esc(m.body)+'</div><div class="time">'+new Date(m.created_at).toLocaleString()+'</div></div></div>');}if(!data?.length)$('#messages').innerHTML='<div class="notice">Hi! I’m Adventure AI. Send me a message and I’ll reply here. This chat also helps us test Adventure Messages.</div>';$('#messages').scrollTop=$('#messages').scrollHeight;}
@@ -175,28 +175,33 @@ $('#member-search').addEventListener('input',()=>{clearTimeout(searchTimer);sear
 function clearVoice(){voiceBlob=null;voiceDuration=0;if(voiceUrl)URL.revokeObjectURL(voiceUrl);voiceUrl=null;$('#voice-preview').style.display='none';$('#voice-preview-player').removeAttribute('src');$('#record-voice').classList.remove('recording');$('#record-voice').textContent='🎙️ Record voice';}
 let cancelVoiceHold=false;
 async function beginVoiceCapture(){
- if(!activeId||!canInteract)return;
- if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){toast('Voice recording is not supported in this browser.');return;}
+ if(!activeId||!canInteract){toast('Open a member conversation before recording a voice note.');return;}
+ if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){toast('Voice recording is not supported in this browser. Please use an updated browser over HTTPS.');return;}
  try{
-  const stream=await navigator.mediaDevices.getUserMedia({audio:true});
-  const mime=['audio/webm;codecs=opus','audio/mp4','audio/ogg;codecs=opus'].find(t=>MediaRecorder.isTypeSupported(t));
+  const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+  const supported=['audio/mp4;codecs=mp4a.40.2','audio/mp4','audio/webm;codecs=opus','audio/ogg;codecs=opus'];
+  const mime=supported.find(t=>MediaRecorder.isTypeSupported?.(t));
   mediaRecorder=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);
   const recorder=mediaRecorder,chunks=[];recordStarted=Date.now();cancelVoiceHold=false;
-  recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
+  recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
+  recorder.onerror=()=>{stream.getTracks().forEach(t=>t.stop());mediaRecorder=null;clearVoice();toast('Recording stopped because of a microphone error.');};
   recorder.onstop=()=>{
    stream.getTracks().forEach(t=>t.stop());
    const elapsed=Date.now()-recordStarted;
    voiceDuration=Math.min(90,Math.max(1,Math.round(elapsed/1000)));
    $('#record-voice').classList.remove('recording');$('#record-voice').textContent='🎙️ Record voice';
+   mediaRecorder=null;
    if(cancelVoiceHold){clearVoice();return;}
    if(elapsed>90000){toast('Voice notes are limited to 90 seconds.');clearVoice();return;}
-   voiceBlob=new Blob(chunks,{type:recorder.mimeType||'audio/webm'});
+   const actualType=recorder.mimeType||chunks.find(c=>c.type)?.type||'application/octet-stream';
+   voiceBlob=new Blob(chunks,{type:actualType});
+   if(!voiceBlob.size){toast('No audio was captured. Check microphone permission and try again.');clearVoice();return;}
    if(voiceBlob.size>3*1024*1024){toast('Voice note is too large. Keep it under 3 MB.');clearVoice();return;}
    voiceUrl=URL.createObjectURL(voiceBlob);$('#voice-preview-player').src=voiceUrl;$('#voice-preview').style.display='flex';
-   toast('Voice note ready. Tap Send when you are happy with it.');
+   toast('Voice note ready. Preview it, then tap Send.');
   };
-  recorder.start();$('#record-voice').classList.add('recording');$('#record-voice').textContent='■ Stop recording';
- }catch(err){toast('Microphone permission was not granted.');}
+  recorder.start(250);$('#record-voice').classList.add('recording');$('#record-voice').textContent='■ Stop recording';
+ }catch(err){stream?.getTracks?.().forEach(t=>t.stop());toast(err?.name==='NotAllowedError'?'Allow microphone access to record a voice note.':'Could not start recording. Check your microphone and try again.');}
 }
 $('#record-voice').addEventListener('click',()=>{
  if(mediaRecorder?.state==='recording'){mediaRecorder.stop();return;}
@@ -272,7 +277,7 @@ $('#message-form').addEventListener('submit',async e=>{
   }
   let payload={conversation_id:activeId,sender_id:user.id,body:body||'Voice message',message_type:'text'};
   if(voiceBlob){
-   const ext=voiceBlob.type.includes('mp4')?'m4a':voiceBlob.type.includes('ogg')?'ogg':'webm';
+   const ext=voiceBlob.type.includes('mp4')?'m4a':voiceBlob.type.includes('ogg')?'ogg':voiceBlob.type.includes('webm')?'webm':'bin';
    uploadedPath=activeId+'/'+user.id+'/'+crypto.randomUUID()+'.'+ext;
    const up=await supabase.storage.from('adventure-voice').upload(uploadedPath,voiceBlob,{contentType:voiceBlob.type.split(';')[0],upsert:false});
    if(up.error)throw new Error('Voice note upload failed: '+up.error.message);
