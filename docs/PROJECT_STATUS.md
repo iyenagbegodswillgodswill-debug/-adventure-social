@@ -691,7 +691,7 @@ Commits: prototype `566ef6ee200e57e1b79af38e588384807d488d95`; Game Center `f2a8
 - [x] Confirmed the account seen in the Feed logs is authenticated and `private.member_can_interact(...)` returns true. The `posts` INSERT policy also exists for authenticated members.
 - [x] Reworked the Feed publisher to call the publishing function directly from the visible Post button click (rather than depending only on the form submit event). The button now shows progress and the actual error in the media-status line/toast.
 - [x] Changed the Post button to an explicit click action and kept Enter/form submission as a secondary path.
-- [x] Bumped the service-worker cache to `adventure-preview-v34` so the updated home page is not trapped behind the previous app-shell cache.
+- [x] Bumped the service-worker cache to `adventure-preview-v35` and added the auth guard plus shared home/language/TV scripts to the app shell so cached navigation does not leave protected pages blank offline.
 - [x] Checked inline JavaScript syntax across all 18 root HTML pages; all parsed successfully. Checked local HTML links and duplicate IDs; no missing local HTML pages or duplicate IDs were found in that scan.
 - [x] Confirmed RLS is enabled on every listed public table. Reviewed the post, profile, comment, like and post-media policies.
 - [ ] End-to-end publishing still needs a real signed-in browser test. The tool environment cannot operate the owner's live iPhone session, and the live Pages deployment could not be independently fetched during this audit. Do not describe posting as confirmed fixed until a real text post and a real media post are visible in the Feed.
@@ -702,4 +702,4 @@ Commits: prototype `566ef6ee200e57e1b79af38e588384807d488d95`; Game Center `f2a8
 - [ ] GitHub Pages deployment and the live iPhone UI must be verified after GitHub Pages finishes publishing the latest commit. Source-code checks alone are not deployment or device tests.
 
 Latest posting fix commit: `d2511695597d377232a79dad776ef6c62d5830eb`.
-Latest service-worker cache commit: `1f872519dd8b338935f1bfea7555761f1dfe3be4`.
+Latest service-worker cache commit: `ee8ff70318f35328da1458cffe8cd14d778dd785`.
