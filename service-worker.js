@@ -1,4 +1,4 @@
-const CACHE_NAME = "adventure-preview-v32";
+const CACHE_NAME = "adventure-preview-v33";
 const APP_SHELL = [
   "./",
   "./index.html",
