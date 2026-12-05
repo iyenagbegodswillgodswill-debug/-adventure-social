@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
+<script>document.documentElement.classList.add("adventure-auth-check")</script><style>html.adventure-auth-check body{visibility:hidden}</style>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#09090b">
 <title>Profile · Adventure</title>
 <link rel="stylesheet" href="./adventure-theme.css"><script defer src="./adventure-theme.js"></script><script defer src="./adventure-language.js"></script>
@@ -86,4 +87,5 @@ $('#close-list').addEventListener('click',()=>$('#list-modal').classList.add('hi
 $('#list-modal').addEventListener('click',e=>{if(e.target.id==='list-modal')$('#list-modal').classList.add('hidden')});
 load().catch(e=>{$('#profile-state').textContent='Could not load profile: '+e.message});
 </script>
+<script type="module" src="./adventure-auth-guard.js?v=1"></script>
 </body></html>
