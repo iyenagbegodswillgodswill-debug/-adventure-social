@@ -682,3 +682,24 @@ Commits: prototype `566ef6ee200e57e1b79af38e588384807d488d95`; Game Center `f2a8
 - [ ] Art House currently stores artwork locally on the device; it has no server-backed publish/share record yet, so it cannot automatically appear in the community Feed. Music Studio drafts and Game Lounge external destinations likewise are not community posts.
 - [ ] Next architecture phase: add a single shared “Share to Adventure Feed” publishing flow for eligible content (artwork, music releases, events and future media), with author attribution, source-type labels, moderation/approval rules, privacy checks and source links. Do not duplicate media or bypass existing review gates.
 - [ ] Do not change registration, authentication, database permissions, public moderation rules or release settings as part of the Feed unification without a reviewed migration and explicit owner approval.
+
+
+## Posting failure investigation and platform audit (2026-12-05)
+
+- [x] Reviewed the main Feed composer, submit button, Supabase insert path, media upload path, post RLS policies and post-media Storage policies.
+- [x] Supabase logs showed repeated authenticated Feed reads but **no POST request to `/rest/v1/posts`** during the checked 24-hour window. This means the previous problem was occurring before the database insert request; it was not evidence of a rejected database insert.
+- [x] Confirmed the account seen in the Feed logs is authenticated and `private.member_can_interact(...)` returns true. The `posts` INSERT policy also exists for authenticated members.
+- [x] Reworked the Feed publisher to call the publishing function directly from the visible Post button click (rather than depending only on the form submit event). The button now shows progress and the actual error in the media-status line/toast.
+- [x] Changed the Post button to an explicit click action and kept Enter/form submission as a secondary path.
+- [x] Bumped the service-worker cache to `adventure-preview-v34` so the updated home page is not trapped behind the previous app-shell cache.
+- [x] Checked inline JavaScript syntax across all 18 root HTML pages; all parsed successfully. Checked local HTML links and duplicate IDs; no missing local HTML pages or duplicate IDs were found in that scan.
+- [x] Confirmed RLS is enabled on every listed public table. Reviewed the post, profile, comment, like and post-media policies.
+- [ ] End-to-end publishing still needs a real signed-in browser test. The tool environment cannot operate the owner's live iPhone session, and the live Pages deployment could not be independently fetched during this audit. Do not describe posting as confirmed fixed until a real text post and a real media post are visible in the Feed.
+- [ ] The current post schema stores only one media file per post; gallery multi-select/multiple attachments are not implemented yet. Do not tell members that multi-photo posting is ready.
+- [ ] The app's larger modules are not all launch-ready: Game Center links to external providers rather than embedding games; Art House artwork is local-only; News/music/event feed cards are read-only; full multi-attachment posts, production-grade video hosting, live messaging/calls, real-time notifications, and full end-to-end device tests remain separate work.
+- [ ] Supabase security advisor reports leaked-password protection disabled. Enable it in Auth settings before public launch.
+- [ ] Supabase performance advisor reports 18 RLS init-plan warnings and one unindexed foreign key on `studio_tracks.reviewed_by`; review and tune these before scaling. No unused indexes were removed because that would be premature for a new app.
+- [ ] GitHub Pages deployment and the live iPhone UI must be verified after GitHub Pages finishes publishing the latest commit. Source-code checks alone are not deployment or device tests.
+
+Latest posting fix commit: `d2511695597d377232a79dad776ef6c62d5830eb`.
+Latest service-worker cache commit: `1f872519dd8b338935f1bfea7555761f1dfe3be4`.
