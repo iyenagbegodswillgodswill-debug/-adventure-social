@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
+<script>document.documentElement.classList.add("adventure-auth-check")</script><style>html.adventure-auth-check body{visibility:hidden}</style>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#2a0c12">
 <meta name="robots" content="noindex,nofollow"><link rel="manifest" href="./admin-manifest.webmanifest"><link rel="icon" href="./assets/adventure-admin-icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="./assets/adventure-admin-icon.svg"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Adventure Admin"><title>Adventure Admin | Control Centre</title>
 <style>
@@ -374,4 +375,5 @@ const {data:{session}}=await supabase.auth.getSession();if(session?.user){await 
 </script>
 
 <script src="adventure-home.js?v=1" defer></script>
+<script type="module" src="./adventure-auth-guard.js?v=1"></script>
 </body></html>
