@@ -1,6 +1,7 @@
-const CACHE_NAME = "adventure-preview-v37";
+const CACHE_NAME = "adventure-preview-v38";
 const APP_SHELL = [
   "./adventure-auth-guard.js",
+  "./adventure-avatars.js",
   "./adventure-home.js",
   "./adventure-language.js",
   "./adventure-tv.js",
@@ -10,6 +11,7 @@ const APP_SHELL = [
   "./admin-manifest.webmanifest",
   "./assets/adventure-admin-icon.svg",
   "./account.html",
+  "./profile.html",
   "./messages.html",
   "./news.html",
   "./marketplace.html",
