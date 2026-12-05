@@ -1,5 +1,6 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#09090b"><title>Connect Adventure to TV</title><link rel="stylesheet" href="./adventure-theme.css"><script defer src="./adventure-theme.js"></script><style>
+<html lang="en"><head>
+<script>document.documentElement.classList.add("adventure-auth-check")</script><style>html.adventure-auth-check body{visibility:hidden}</style><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#09090b"><title>Connect Adventure to TV</title><link rel="stylesheet" href="./adventure-theme.css"><script defer src="./adventure-theme.js"></script><style>
 *{box-sizing:border-box}body{margin:0;font:15px/1.6 system-ui,-apple-system,sans-serif}.wrap{max-width:850px;margin:auto;padding:25px 16px 100px}header{padding:18px max(16px,calc((100% - 850px)/2));border-bottom:1px solid var(--adv-line)}header a{color:var(--adv-gold-bright);text-decoration:none;font-weight:800}.hero,.card{background:var(--adv-surface);border:1px solid var(--adv-line);border-radius:17px;padding:20px;margin:15px 0}.hero h1{font-size:clamp(28px,5vw,40px);margin:5px 0}.muted{color:var(--adv-muted)}.step{display:flex;gap:13px;margin:16px 0}.num{flex:0 0 30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--adv-gold);color:#17130b;font-weight:900}.btn{display:inline-block;padding:11px 15px;background:var(--adv-gold);color:#17130b;border-radius:10px;text-decoration:none;font-weight:800;margin:8px 8px 0 0}
 </style><script defer src="./adventure-language.js"></script></head><body><header><a href="./index.html">‹ ADVENTURE</a></header><main class="wrap">
 <section class="hero"><p class="muted">ADVENTURE TV</p><h1>Your Adventure, on the big screen.</h1><p class="muted">Watch supported videos on a compatible TV, or mirror the entire Adventure app from your phone.</p><a class="btn" href="./music.html">Open Music & videos</a><a class="btn" href="./index.html">Open Adventure</a></section>
@@ -8,4 +9,5 @@
 <section class="card"><h2>Compatibility note</h2><p class="muted">This first release uses browser-native AirPlay and Remote Playback where available, plus the phone’s built-in screen mirroring for the full app. We cannot confirm your TV’s compatibility until it is tested on a real TV. Google Cast’s full in-app receiver experience requires a registered Cast receiver and additional setup.</p></section>
 </main><script defer src="./adventure-tv.js"></script>
 <script src="adventure-home.js?v=1" defer></script>
+<script type="module" src="./adventure-auth-guard.js?v=1"></script>
 </body></html>
