@@ -248,7 +248,7 @@ $('#ai-write-assist').addEventListener('click',async()=>{
  }catch(err){status.textContent=err.message||'Writing assist failed.';status.className='error';}
  finally{button.disabled=false;}
 });
-$('#voice-type').addEventListener('click',()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){toast('Voice-to-text is not supported in this browser.');return;}if(recognition){recognition.stop();recognition=null;$('#voice-type').textContent='✨ Voice-to-text';return;}if(!confirm('Your browser may send speech audio to its speech-recognition service to create text. Continue?'))return;recognition=new SR();recognition.lang=navigator.language||'en-US';recognition.interimResults=false;recognition.onresult=e=>{$('#message-body').value=(($('#message-body').value+' ').trim()+' '+e.results[0][0].transcript).trim().slice(0,2000);};recognition.onerror=()=>toast('Voice-to-text could not complete.');recognition.onend=()=>{$('#voice-type').textContent='✨ Voice-to-text';recognition=null;};recognition.start();$('#voice-type').textContent='Stop listening';});
+
 $('#message-form').addEventListener('submit',async e=>{
  e.preventDefault();
  const body=$('#message-body').value.trim();
