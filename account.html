@@ -170,7 +170,7 @@ $('#cancel-recovery').addEventListener('click',()=>{$('#password-recovery-panel'
 $('#recovery-code-form').addEventListener('submit',async e=>{
  e.preventDefault();const b=$('#verify-recovery-code');b.disabled=true;b.textContent='Verifying…';
  try{
-  const email=$('#recovery-email').value.trim(),token=$('#recovery-code').value.trim().replace(/\\s+/g,'');
+  const email=$('#recovery-email').value.trim(),token=$('#recovery-code').value.trim().replace(/\s+/g,'');
   if(!email||!token)throw new Error('Enter the email address and code.');
   const {data,error}=await supabase.auth.verifyOtp({email,token,type:'recovery'});
   if(error)throw error;
