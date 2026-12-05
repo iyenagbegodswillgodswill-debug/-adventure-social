@@ -173,7 +173,35 @@ $('.sidebar').addEventListener('click',e=>{const ai=e.target.closest('[data-ai-o
 $('#search-results').addEventListener('click',e=>{const b=e.target.closest('[data-start]');if(b)startConversation(b.dataset.start);});
 $('#member-search').addEventListener('input',()=>{clearTimeout(searchTimer);searchTimer=setTimeout(searchMembers,250);});
 function clearVoice(){voiceBlob=null;voiceDuration=0;if(voiceUrl)URL.revokeObjectURL(voiceUrl);voiceUrl=null;$('#voice-preview').style.display='none';$('#voice-preview-player').removeAttribute('src');$('#record-voice').classList.remove('recording');$('#record-voice').textContent='🎙️ Record voice';}
-$('#record-voice').addEventListener('click',async()=>{if(!activeId||!canInteract)return;if(mediaRecorder?.state==='recording'){mediaRecorder.stop();return;}if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){toast('Voice recording is not supported in this browser.');return;}try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});const mime=['audio/webm;codecs=opus','audio/mp4','audio/ogg;codecs=opus'].find(t=>MediaRecorder.isTypeSupported(t));mediaRecorder=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);const chunks=[];recordStarted=Date.now();mediaRecorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};mediaRecorder.onstop=()=>{stream.getTracks().forEach(t=>t.stop());voiceDuration=Math.min(90,Math.max(1,Math.round((Date.now()-recordStarted)/1000)));if((Date.now()-recordStarted)>90000){toast('Voice notes are limited to 90 seconds.');clearVoice();return;}voiceBlob=new Blob(chunks,{type:mediaRecorder.mimeType||'audio/webm'});if(voiceBlob.size>3*1024*1024){toast('Voice note is too large. Keep it under 3 MB.');clearVoice();return;}voiceUrl=URL.createObjectURL(voiceBlob);$('#voice-preview-player').src=voiceUrl;$('#voice-preview').style.display='flex';$('#record-voice').classList.remove('recording');$('#record-voice').textContent='🎙️ Record again';};mediaRecorder.start();$('#record-voice').classList.add('recording');$('#record-voice').textContent='■ Stop recording';}catch(err){toast('Microphone permission was not granted.');}});
+let autoSendVoice=false,cancelVoiceHold=false;
+async function beginVoiceCapture(autoSend){
+ if(!activeId||!canInteract)return;
+ if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){toast('Voice recording is not supported in this browser.');return;}
+ try{
+  const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+  const mime=['audio/webm;codecs=opus','audio/mp4','audio/ogg;codecs=opus'].find(t=>MediaRecorder.isTypeSupported(t));
+  mediaRecorder=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);
+  const recorder=mediaRecorder,chunks=[];recordStarted=Date.now();autoSendVoice=!!autoSend;cancelVoiceHold=false;
+  recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
+  recorder.onstop=()=>{
+   stream.getTracks().forEach(t=>t.stop());
+   voiceDuration=Math.min(90,Math.max(1,Math.round((Date.now()-recordStarted)/1000)));
+   if(cancelVoiceHold){clearVoice();autoSendVoice=false;return;}
+   if((Date.now()-recordStarted)>90000){toast('Voice notes are limited to 90 seconds.');clearVoice();autoSendVoice=false;return;}
+   voiceBlob=new Blob(chunks,{type:recorder.mimeType||'audio/webm'});
+   if(voiceBlob.size>3*1024*1024){toast('Voice note is too large. Keep it under 3 MB.');clearVoice();autoSendVoice=false;return;}
+   voiceUrl=URL.createObjectURL(voiceBlob);$('#voice-preview-player').src=voiceUrl;$('#voice-preview').style.display='flex';
+   $('#record-voice').classList.remove('recording');$('#record-voice').textContent='🎙️ Hold to record';
+   if(autoSendVoice){autoSendVoice=false;$('#message-form').requestSubmit();}
+  };
+  recorder.start();$('#record-voice').classList.add('recording');$('#record-voice').textContent='● Recording · release to send';
+ }catch(err){autoSendVoice=false;toast('Microphone permission was not granted.');}
+}
+$('#record-voice').addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;e.preventDefault();if(mediaRecorder?.state==='recording')return;beginVoiceCapture(true);});
+$('#record-voice').addEventListener('pointerup',e=>{if(mediaRecorder?.state==='recording')mediaRecorder.stop();});
+$('#record-voice').addEventListener('pointercancel',()=>{cancelVoiceHold=true;autoSendVoice=false;if(mediaRecorder?.state==='recording')mediaRecorder.stop();});
+$('#record-voice').addEventListener('pointerleave',()=>{if(mediaRecorder?.state==='recording'){cancelVoiceHold=true;autoSendVoice=false;mediaRecorder.stop();}});
+$('#record-voice').addEventListener('click',e=>{if(e.detail!==0)return;if(mediaRecorder?.state==='recording'){mediaRecorder.stop();return;}beginVoiceCapture(false);});
 $('#discard-voice').addEventListener('click',clearVoice);
 $('#ai-write-assist').addEventListener('click',async()=>{
  const draft=$('#message-body').value.trim(),style=$('#write-style').value,button=$('#ai-write-assist'),status=$('#write-status');
