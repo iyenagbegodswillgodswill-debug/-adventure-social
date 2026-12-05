@@ -163,7 +163,7 @@ main{color:var(--ink)}.intro p,.heading small,.feed-topline span,.post-author sm
    <div style="display:grid;gap:9px"><label class="post-time">Brightness <output id="photo-brightness-value">100%</output><input id="photo-brightness" type="range" min="50" max="160" value="100" style="width:100%"></label><label class="post-time">Contrast <output id="photo-contrast-value">100%</output><input id="photo-contrast" type="range" min="50" max="160" value="100" style="width:100%"></label><label class="post-time">Saturation <output id="photo-saturation-value">100%</output><input id="photo-saturation" type="range" min="0" max="180" value="100" style="width:100%"></label></div>
    <p class="post-time" id="photo-editor-status" role="status">Choose a photo to begin.</p>
   </section>
-  <div class="row" style="justify-content:space-between;margin-top:9px"><select id="feed-post-visibility" aria-label="Who can see this post"><option value="public">All members · discoverable profile</option><option value="followers">Followers only</option></select><button class="follow" id="feed-post-submit" type="submit" style="width:auto">Post to Adventure</button></div>
+  <div class="row" style="justify-content:space-between;margin-top:9px"><select id="feed-post-visibility" aria-label="Who can see this post"><option value="public">All members · discoverable profile</option><option value="followers">Followers only</option></select><button class="follow" id="feed-post-submit" type="button" style="width:auto">Post to Adventure</button></div>
  </form>
  <div class="feed-filters"><button class="active" data-feed-filter="all">Latest</button><button data-feed-filter="following">Following</button><button data-feed-filter="mine">My posts</button><button data-feed-type="all" class="active">Everything</button><button data-feed-type="people">People</button><button data-feed-type="news">News</button><button data-feed-type="music_video">Music videos</button><button data-feed-type="marketplace">Marketplace</button><button data-feed-type="events">Events</button><button data-feed-type="photos">Photos</button><button data-feed-type="videos">Short videos</button><button id="feed-refresh" type="button">↻ Refresh</button></div>
  <div id="feed-message" class="feed-note hidden"></div>
@@ -432,55 +432,68 @@ async function loadFeed(){
  feedProfiles=Object.fromEntries([...(profilesResult.data||[]),...extraProfiles].map(p=>[p.id,p]));
  await loadFeedExtras();renderFeed();
 }
-document.querySelector('#feed-post-form').addEventListener('submit',async e=>{
-  e.preventDefault();
-  const b=document.querySelector('#feed-post-submit');
-  if(b.disabled)return;
-  b.disabled=true;b.textContent='Checking…';
-  try{
-   const {data:{session},error:sessionError}=await supabase.auth.getSession();
-   if(sessionError)throw new Error('Could not check your sign-in: '+sessionError.message);
-   currentUser=session?.user||null;
-   if(!currentUser){b.disabled=false;b.textContent='Share post';showToast('Please sign in before sharing.');location.href='./account.html';return;}
-   const body=document.querySelector('#feed-post-body').value.trim()||(selectedFeedMedia?'Shared a '+(selectedFeedMedia.type.startsWith('video/')?'video':'photo'):'');
-   if(!body){b.disabled=false;b.textContent='Share post';showToast('Write something or add a photo/video first.');document.querySelector('#feed-post-body').focus();return;}
-   b.textContent='Preparing…';
-   await finalizeFeedPhoto();
-   const postId=(globalThis.crypto?.randomUUID?.()||'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)}));
-   let payload={id:postId,author_id:currentUser.id,body,visibility:document.querySelector('#feed-post-visibility').value};
-   if(selectedFeedMedia){
-    const id=postId;
-    const video=selectedFeedMedia.type.startsWith('video/');
-    const ext=video?(selectedFeedMedia.type==='video/quicktime'?'mov':selectedFeedMedia.type.includes('mp4')?'mp4':'webm'):(selectedFeedMedia.type==='image/png'?'png':selectedFeedMedia.type==='image/webp'?'webp':selectedFeedMedia.type==='image/heic'?'heic':selectedFeedMedia.type==='image/heif'?'heif':'jpg');
-    const path=currentUser.id+'/'+id+'/media.'+ext;
-    payload={...payload,id,media_type:video?'video':'image',media_path:path,media_mime:selectedFeedMedia.type,media_size_bytes:selectedFeedMedia.size,duration_seconds:video?(selectedFeedDuration||1):null};
-   }
-   b.textContent='Sharing…';
-   const {data,error}=await supabase.from('posts').insert(payload).select('id').single();
-   if(error)throw new Error('Post could not be saved: '+error.message);
-   if(selectedFeedMedia){
-    const {error:uploadError}=await supabase.storage.from('adventure-post-media').upload(payload.media_path,selectedFeedMedia,{contentType:selectedFeedMedia.type,upsert:false});
-    if(uploadError){
-     await supabase.from('posts').delete().eq('id',data.id);
-     throw new Error('Post text was saved but media upload failed: '+uploadError.message);
-    }
-   }
-   document.querySelector('#feed-post-body').value='';
-   selectedFeedMedia=null;selectedFeedDuration=null;
-   document.querySelector('#feed-media-file').value='';
-   renderFeedMediaPreview();stopStudio();
-   document.querySelector('#video-studio').classList.add('hidden');
-   feedFilter='all';feedType='all';
-   document.querySelectorAll('[data-feed-filter]').forEach(x=>x.classList.toggle('active',x.dataset.feedFilter==='all'));
-   document.querySelectorAll('[data-feed-type]').forEach(x=>x.classList.toggle('active',x.dataset.feedType==='all'));
-   await loadFeed();
-   showToast('Your post is now on the Adventure Feed.');
-  }catch(err){
-   document.querySelector('#feed-media-status').textContent='Post failed: '+(err?.message||'Unknown error. Please try again.');showToast('Post failed. See the message below the media picker.');
-  }finally{
-   b.disabled=false;b.textContent=selectedFeedMedia?'Post':'Share Post';
+// Publish from an explicit button click. This avoids mobile Safari form-submit edge cases.
+let adventurePostInProgress=false;
+async function publishAdventurePost(){
+ const form=document.querySelector('#feed-post-form');
+ const button=document.querySelector('#feed-post-submit');
+ const status=document.querySelector('#feed-media-status');
+ if(adventurePostInProgress)return;
+ adventurePostInProgress=true;
+ button.disabled=true;
+ button.textContent='Checking…';
+ status.textContent='Preparing your post…';
+ try{
+  const {data:{session},error:sessionError}=await supabase.auth.getSession();
+  if(sessionError)throw new Error('Could not check your sign-in: '+sessionError.message);
+  currentUser=session?.user||null;
+  if(!currentUser){showToast('Please sign in before sharing.');location.href='./account.html';return;}
+  const body=document.querySelector('#feed-post-body').value.trim()||(selectedFeedMedia?'Shared a '+(selectedFeedMedia.type.startsWith('video/')?'video':'photo'):'');
+  if(!body)throw new Error('Write something or add a photo/video first.');
+  await finalizeFeedPhoto();
+  const postId=(globalThis.crypto?.randomUUID?.()||'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)}));
+  let payload={id:postId,author_id:currentUser.id,body,visibility:document.querySelector('#feed-post-visibility').value};
+  if(selectedFeedMedia){
+   const video=selectedFeedMedia.type.startsWith('video/');
+   const ext=video?(selectedFeedMedia.type==='video/quicktime'?'mov':selectedFeedMedia.type.includes('mp4')?'mp4':'webm'):(selectedFeedMedia.type==='image/png'?'png':selectedFeedMedia.type==='image/webp'?'webp':selectedFeedMedia.type==='image/heic'?'heic':selectedFeedMedia.type==='image/heif'?'heif':'jpg');
+   const path=currentUser.id+'/'+postId+'/media.'+ext;
+   payload={...payload,media_type:video?'video':'image',media_path:path,media_mime:selectedFeedMedia.type,media_size_bytes:selectedFeedMedia.size,duration_seconds:video?(selectedFeedDuration||1):null};
   }
- });
+  button.textContent='Publishing…';
+  status.textContent='Saving your post to Adventure…';
+  const {data,error}=await supabase.from('posts').insert(payload).select('id').single();
+  if(error)throw new Error('Post could not be saved: '+error.message);
+  if(selectedFeedMedia){
+   status.textContent='Uploading your photo or video…';
+   const {error:uploadError}=await supabase.storage.from('adventure-post-media').upload(payload.media_path,selectedFeedMedia,{contentType:selectedFeedMedia.type,upsert:false});
+   if(uploadError){
+    await supabase.from('posts').delete().eq('id',data.id);
+    throw new Error('The post was saved but its media could not be uploaded: '+uploadError.message);
+   }
+  }
+  document.querySelector('#feed-post-body').value='';
+  selectedFeedMedia=null;selectedFeedDuration=null;
+  document.querySelector('#feed-media-file').value='';
+  renderFeedMediaPreview();stopStudio();
+  document.querySelector('#video-studio').classList.add('hidden');
+  feedFilter='all';feedType='all';
+  document.querySelectorAll('[data-feed-filter]').forEach(x=>x.classList.toggle('active',x.dataset.feedFilter==='all'));
+  document.querySelectorAll('[data-feed-type]').forEach(x=>x.classList.toggle('active',x.dataset.feedType==='all'));
+  status.textContent='Published successfully.';
+  await loadFeed();
+  showToast('Your post is now on the Adventure Feed.');
+ }catch(err){
+  const message=err?.message||'Unknown error. Please try again.';
+  status.textContent='Post failed: '+message;
+  showToast('Post failed: '+message);
+ }finally{
+  adventurePostInProgress=false;
+  button.disabled=false;
+  button.textContent='Post to Adventure';
+ }
+}
+document.querySelector('#feed-post-submit').addEventListener('click',publishAdventurePost);
+document.querySelector('#feed-post-form').addEventListener('submit',e=>{e.preventDefault();publishAdventurePost();});
 document.querySelector('#feed-list').addEventListener('click',async e=>{
  const like=e.target.closest('[data-like-post]');
  if(like){const id=like.dataset.likePost,liked=feedLiked.has(id);like.disabled=true;
