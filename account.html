@@ -149,7 +149,7 @@ function showProfile(show){$('#login-card').classList.toggle('hidden',show);$('#
 
 let currentUser=null,currentAvatarPath=null,pendingAvatarFile=null,avatarObjectUrl=null,selectedPreset=null;
 function renderAvatarOptions(){const host=$('#avatar-options');host.innerHTML=ADVENTURE_AVATARS.map(a=>'<button class="avatar-choice" type="button" data-avatar-preset="'+a.id+'" aria-pressed="false"><img alt="" src="'+avatarDataUrl('preset:'+a.id)+'"><span>'+a.name+'</span></button>').join('');}
-async function renderAvatar(path){const img=$('#avatar-preview');if(!img)return;if(avatarObjectUrl){URL.revokeObjectURL(avatarObjectUrl);avatarObjectUrl=null;}if(path&&path.startsWith('preset:')){img.src=avatarDataUrl(path)||'';return;}if(path){const {data}=await supabase.storage.from('adventure-avatars').createSignedUrl(path,3600);if(data?.signedUrl){img.src=data.signedUrl;return;}}img.src=avatarDataUrl('preset:sunrise');}
+async function renderAvatar(path){const img=$('#avatar-preview');if(!img)return;if(avatarObjectUrl){URL.revokeObjectURL(avatarObjectUrl);avatarObjectUrl=null;}if(path&&path.startsWith('preset:')){img.src=avatarDataUrl(path)||'';return;}if(path){const {data,error}=await supabase.storage.from('adventure-avatars').createSignedUrl(path,3600);if(error)throw error;if(data?.signedUrl){img.src=data.signedUrl;return;}throw new Error('The saved photo could not be opened. Please try saving it again.');}img.src=avatarDataUrl('preset:sunrise');}
 renderAvatarOptions();
 let signupAvatarPreset='preset:sunrise',signupAvatarFile=null,signupAvatarObjectUrl=null;
 function renderSignupAvatarOptions(){const host=$('#signup-avatar-options');host.innerHTML=ADVENTURE_AVATARS.map(a=>'<button class="avatar-choice" type="button" data-signup-avatar-preset="'+a.id+'" aria-pressed="'+String(signupAvatarPreset==='preset:'+a.id)+'"><img alt="" src="'+avatarDataUrl('preset:'+a.id)+'"><span>'+a.name+'</span></button>').join('');}
@@ -159,7 +159,35 @@ $('#signup-avatar-options').addEventListener('click',e=>{const b=e.target.closes
 $('#signup-avatar-file').addEventListener('change',()=>{const file=$('#signup-avatar-file').files?.[0];if(!file)return;if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5242880){notice($('#signup-message'),'Choose a JPG, PNG or WebP image no larger than 5 MB.',true);$('#signup-avatar-file').value='';signupAvatarFile=null;return;}signupAvatarFile=file;if(signupAvatarObjectUrl)URL.revokeObjectURL(signupAvatarObjectUrl);signupAvatarObjectUrl=URL.createObjectURL(file);$('#signup-avatar-preview').src=signupAvatarObjectUrl;$('#signup-avatar-preview').classList.remove('hidden');});
 $('#avatar-options').addEventListener('click',e=>{const b=e.target.closest('[data-avatar-preset]');if(!b)return;selectedPreset='preset:'+b.dataset.avatarPreset;pendingAvatarFile=null;$('#avatar-file').value='';document.querySelectorAll('[data-avatar-preset]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));renderAvatar(selectedPreset);});
 $('#avatar-file').addEventListener('change',()=>{const file=$('#avatar-file').files?.[0];if(!file)return;if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5242880){notice($('#profile-message'),'Choose a JPG, PNG or WebP image no larger than 5 MB.',true);$('#avatar-file').value='';return;}pendingAvatarFile=file;selectedPreset=null;document.querySelectorAll('[data-avatar-preset]').forEach(x=>x.setAttribute('aria-pressed','false'));if(avatarObjectUrl)URL.revokeObjectURL(avatarObjectUrl);avatarObjectUrl=URL.createObjectURL(file);$('#avatar-preview').src=avatarObjectUrl;});
-$('#save-avatar').addEventListener('click',async()=>{if(!currentUser)return;const b=$('#save-avatar');b.disabled=true;b.textContent='Saving…';let nextPath=selectedPreset||currentAvatarPath,uploadedPath=null;try{if(pendingAvatarFile){const ext=pendingAvatarFile.type==='image/png'?'png':pendingAvatarFile.type==='image/webp'?'webp':'jpg';uploadedPath=currentUser.id+'/'+crypto.randomUUID()+'.'+ext;const {error:uploadError}=await supabase.storage.from('adventure-avatars').upload(uploadedPath,pendingAvatarFile,{cacheControl:'3600',upsert:false,contentType:pendingAvatarFile.type});if(uploadError)throw uploadError;nextPath=uploadedPath;}if(!nextPath)throw new Error('Choose a photo or an Adventure portrait first.');const {error}=await supabase.from('profiles').update({avatar_path:nextPath}).eq('id',currentUser.id);if(error)throw error;const old=currentAvatarPath;currentAvatarPath=nextPath;pendingAvatarFile=null;selectedPreset=null;$('#avatar-file').value='';await renderAvatar(nextPath);if(old&&old!==nextPath&&!old.startsWith('preset:'))await supabase.storage.from('adventure-avatars').remove([old]);notice($('#profile-message'),'Your profile picture has been saved.');}catch(error){if(uploadedPath)await supabase.storage.from('adventure-avatars').remove([uploadedPath]);notice($('#profile-message'),'Could not save your profile picture: '+(error.message||'Please try again.'),true);}finally{b.disabled=false;b.textContent='Save profile picture';}});
+$('#save-avatar').addEventListener('click',async()=>{
+ const b=$('#save-avatar');if(!currentUser){notice($('#profile-message'),'Please sign in again before saving your profile picture.',true);return;}
+ b.disabled=true;b.textContent='Saving…';let uploadedPath=null;
+ try{
+  const {data:{user},error:authError}=await supabase.auth.getUser();if(authError||!user)throw authError||new Error('Your sign-in session has expired. Please sign in again.');
+  let nextPath=selectedPreset||currentAvatarPath;
+  if(pendingAvatarFile){
+   if(!['image/jpeg','image/png','image/webp'].includes(pendingAvatarFile.type)||pendingAvatarFile.size>5242880)throw new Error('Choose a JPG, PNG or WebP image no larger than 5 MB.');
+   const ext=pendingAvatarFile.type==='image/png'?'png':pendingAvatarFile.type==='image/webp'?'webp':'jpg';
+   uploadedPath=user.id+'/'+crypto.randomUUID()+'.'+ext;
+   const {error:uploadError}=await supabase.storage.from('adventure-avatars').upload(uploadedPath,pendingAvatarFile,{cacheControl:'3600',upsert:false,contentType:pendingAvatarFile.type});
+   if(uploadError)throw new Error('Photo upload failed: '+uploadError.message);
+   nextPath=uploadedPath;
+  }
+  if(!nextPath)throw new Error('Choose a photo or an Adventure portrait first.');
+  const {data:saved,error:saveError}=await supabase.from('profiles').update({avatar_path:nextPath}).eq('id',user.id).select('id,avatar_path').maybeSingle();
+  if(saveError)throw new Error('Profile save failed: '+saveError.message);
+  if(!saved||saved.avatar_path!==nextPath)throw new Error('The photo uploaded, but Adventure did not confirm the profile update. Check that your account is allowed to edit its profile, then try again.');
+  const {data:urlData,error:urlError}=nextPath.startsWith('preset:')?{data:null,error:null}:await supabase.storage.from('adventure-avatars').createSignedUrl(nextPath,3600);
+  if(urlError||(!nextPath.startsWith('preset:')&&!urlData?.signedUrl))throw new Error('Your photo was saved but could not be displayed: '+(urlError?.message||'Signed photo URL unavailable.'));
+  const old=currentAvatarPath;currentAvatarPath=nextPath;pendingAvatarFile=null;selectedPreset=null;$('#avatar-file').value='';
+  await renderAvatar(nextPath);
+  if(old&&old!==nextPath&&!old.startsWith('preset:')){const {error:removeError}=await supabase.storage.from('adventure-avatars').remove([old]);if(removeError)console.warn('Old avatar cleanup failed:',removeError.message);}
+  notice($('#profile-message'),'Your profile picture has been saved successfully.');
+ }catch(error){
+  if(uploadedPath){const {error:cleanupError}=await supabase.storage.from('adventure-avatars').remove([uploadedPath]);if(cleanupError)console.warn('Temporary avatar cleanup failed:',cleanupError.message);}
+  notice($('#profile-message'),'Could not save your profile picture: '+(error.message||'Please try again.'),true);
+ }finally{b.disabled=false;b.textContent='Save profile picture';}
+});
 
 async function loadProfile(user){
  currentUser=user;showProfile(true);$('#signed-in-as').textContent=user.email||'Signed-in member';
