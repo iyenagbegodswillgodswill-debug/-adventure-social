@@ -149,7 +149,7 @@ function showProfile(show){$('#login-card').classList.toggle('hidden',show);$('#
 
 let currentUser=null,currentAvatarPath=null,pendingAvatarFile=null,avatarObjectUrl=null,selectedPreset=null;
 function renderAvatarOptions(){const host=$('#avatar-options');host.innerHTML=ADVENTURE_AVATARS.map(a=>'<button class="avatar-choice" type="button" data-avatar-preset="'+a.id+'" aria-pressed="false"><img alt="" src="'+avatarDataUrl('preset:'+a.id)+'"><span>'+a.name+'</span></button>').join('');}
-async function renderAvatar(path){const img=$('#avatar-preview');if(!img)return;if(avatarObjectUrl){URL.revokeObjectURL(avatarObjectUrl);avatarObjectUrl=null;}if(path&&path.startsWith('preset:')){img.src=avatarDataUrl(path)||'';return;}if(path){const {data,error}=await supabase.storage.from('adventure-avatars').createSignedUrl(path,3600);if(error)throw error;if(data?.signedUrl){img.src=data.signedUrl;return;}throw new Error('The saved photo could not be opened. Please try saving it again.');}img.src=avatarDataUrl('preset:sunrise');}
+async function renderAvatar(path){const img=$('#avatar-preview');if(!img)return;if(avatarObjectUrl){URL.revokeObjectURL(avatarObjectUrl);avatarObjectUrl=null;}if(path&&path.startsWith('preset:')){img.src=avatarDataUrl(path)||'';return;}if(path){const {data,error}=await supabase.storage.from('adventure-avatars').download(path);if(error)throw new Error('The saved photo is still in Adventure, but it could not be reopened: '+error.message);if(!data)throw new Error('The saved photo could not be downloaded. Please try again.');avatarObjectUrl=URL.createObjectURL(data);img.src=avatarObjectUrl;return;}img.src=avatarDataUrl('preset:sunrise');}
 renderAvatarOptions();
 let signupAvatarPreset='preset:sunrise',signupAvatarFile=null,signupAvatarObjectUrl=null;
 function renderSignupAvatarOptions(){const host=$('#signup-avatar-options');host.innerHTML=ADVENTURE_AVATARS.map(a=>'<button class="avatar-choice" type="button" data-signup-avatar-preset="'+a.id+'" aria-pressed="'+String(signupAvatarPreset==='preset:'+a.id)+'"><img alt="" src="'+avatarDataUrl('preset:'+a.id)+'"><span>'+a.name+'</span></button>').join('');}
@@ -183,8 +183,6 @@ $('#save-avatar').addEventListener('click',async()=>{
   pendingAvatarFile=null;
   selectedPreset=null;
   $('#avatar-file').value='';
-  const {data:urlData,error:urlError}=nextPath.startsWith('preset:')?{data:null,error:null}:await supabase.storage.from('adventure-avatars').createSignedUrl(nextPath,3600);
-  if(urlError||(!nextPath.startsWith('preset:')&&!urlData?.signedUrl))throw new Error('The picture is saved, but its preview could not be refreshed yet.');
   await renderAvatar(nextPath);
   if(old&&old!==nextPath&&!old.startsWith('preset:')){const {error:removeError}=await supabase.storage.from('adventure-avatars').remove([old]);if(removeError)console.warn('Old avatar cleanup failed:',removeError.message);}
   notice($('#profile-message'),'Your profile picture has been saved successfully and will stay on your profile until you change it.');
