@@ -75,6 +75,12 @@ body{padding-bottom:calc(88px + env(safe-area-inset-bottom))!important}
    <div class="field"><label for="signup-name">Display name</label><input id="signup-name" maxlength="80" required autocomplete="name"></div>
    <div class="field"><label for="signup-email">Email address</label><input id="signup-email" type="email" required autocomplete="email"></div>
    <div class="field"><label for="signup-password">Create password</label><input id="signup-password" type="password" minlength="8" required autocomplete="new-password"><small class="muted">Use at least 8 characters.</small></div>
+   <fieldset style="border:1px solid var(--line);border-radius:13px;padding:13px;margin:14px 0"><legend style="font-size:13px;font-weight:800;padding:0 5px">Choose your profile picture</legend>
+    <label class="privacy"><input type="radio" name="signup-avatar-choice" value="photo" checked><span><strong>Use my real photo</strong>Choose a picture from your phone. You can change it later.</span></label>
+    <label class="privacy"><input type="radio" name="signup-avatar-choice" value="avatar"><span><strong>Use an Adventure avatar</strong>Choose an illustrated portrait instead.</span></label>
+    <div id="signup-photo-panel" class="field"><label for="signup-avatar-file">Choose photo (JPG, PNG or WebP, up to 5 MB)</label><input id="signup-avatar-file" type="file" accept="image/jpeg,image/png,image/webp"><img id="signup-avatar-preview" class="avatar-preview hidden" alt="Photo preview"></div>
+    <div id="signup-avatar-panel" class="hidden"><p class="muted" style="margin:6px 0">Choose an Adventure portrait:</p><div class="avatar-options" id="signup-avatar-options"></div></div>
+   </fieldset>
    <div class="row"><button class="primary" id="signup-button" type="submit">Create account</button><button class="secondary" id="hide-signup" type="button">Cancel</button></div>
   </form>
  </section>
@@ -145,6 +151,12 @@ let currentUser=null,currentAvatarPath=null,pendingAvatarFile=null,avatarObjectU
 function renderAvatarOptions(){const host=$('#avatar-options');host.innerHTML=ADVENTURE_AVATARS.map(a=>'<button class="avatar-choice" type="button" data-avatar-preset="'+a.id+'" aria-pressed="false"><img alt="" src="'+avatarDataUrl('preset:'+a.id)+'"><span>'+a.name+'</span></button>').join('');}
 async function renderAvatar(path){const img=$('#avatar-preview');if(!img)return;if(avatarObjectUrl){URL.revokeObjectURL(avatarObjectUrl);avatarObjectUrl=null;}if(path&&path.startsWith('preset:')){img.src=avatarDataUrl(path)||'';return;}if(path){const {data}=await supabase.storage.from('adventure-avatars').createSignedUrl(path,3600);if(data?.signedUrl){img.src=data.signedUrl;return;}}img.src=avatarDataUrl('preset:sunrise');}
 renderAvatarOptions();
+let signupAvatarPreset='preset:sunrise',signupAvatarFile=null,signupAvatarObjectUrl=null;
+function renderSignupAvatarOptions(){const host=$('#signup-avatar-options');host.innerHTML=ADVENTURE_AVATARS.map(a=>'<button class="avatar-choice" type="button" data-signup-avatar-preset="'+a.id+'" aria-pressed="'+String(signupAvatarPreset==='preset:'+a.id)+'"><img alt="" src="'+avatarDataUrl('preset:'+a.id)+'"><span>'+a.name+'</span></button>').join('');}
+function updateSignupAvatarChoice(){const choice=document.querySelector('input[name="signup-avatar-choice"]:checked')?.value||'photo';$('#signup-photo-panel').classList.toggle('hidden',choice!=='photo');$('#signup-avatar-panel').classList.toggle('hidden',choice!=='avatar');}
+renderSignupAvatarOptions();document.querySelectorAll('input[name="signup-avatar-choice"]').forEach(x=>x.addEventListener('change',updateSignupAvatarChoice));updateSignupAvatarChoice();
+$('#signup-avatar-options').addEventListener('click',e=>{const b=e.target.closest('[data-signup-avatar-preset]');if(!b)return;signupAvatarPreset='preset:'+b.dataset.signupAvatarPreset;document.querySelectorAll('[data-signup-avatar-preset]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));});
+$('#signup-avatar-file').addEventListener('change',()=>{const file=$('#signup-avatar-file').files?.[0];if(!file)return;if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5242880){notice($('#signup-message'),'Choose a JPG, PNG or WebP image no larger than 5 MB.',true);$('#signup-avatar-file').value='';signupAvatarFile=null;return;}signupAvatarFile=file;if(signupAvatarObjectUrl)URL.revokeObjectURL(signupAvatarObjectUrl);signupAvatarObjectUrl=URL.createObjectURL(file);$('#signup-avatar-preview').src=signupAvatarObjectUrl;$('#signup-avatar-preview').classList.remove('hidden');});
 $('#avatar-options').addEventListener('click',e=>{const b=e.target.closest('[data-avatar-preset]');if(!b)return;selectedPreset='preset:'+b.dataset.avatarPreset;pendingAvatarFile=null;$('#avatar-file').value='';document.querySelectorAll('[data-avatar-preset]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));renderAvatar(selectedPreset);});
 $('#avatar-file').addEventListener('change',()=>{const file=$('#avatar-file').files?.[0];if(!file)return;if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5242880){notice($('#profile-message'),'Choose a JPG, PNG or WebP image no larger than 5 MB.',true);$('#avatar-file').value='';return;}pendingAvatarFile=file;selectedPreset=null;document.querySelectorAll('[data-avatar-preset]').forEach(x=>x.setAttribute('aria-pressed','false'));if(avatarObjectUrl)URL.revokeObjectURL(avatarObjectUrl);avatarObjectUrl=URL.createObjectURL(file);$('#avatar-preview').src=avatarObjectUrl;});
 $('#save-avatar').addEventListener('click',async()=>{if(!currentUser)return;const b=$('#save-avatar');b.disabled=true;b.textContent='Saving…';let nextPath=selectedPreset||currentAvatarPath,uploadedPath=null;try{if(pendingAvatarFile){const ext=pendingAvatarFile.type==='image/png'?'png':pendingAvatarFile.type==='image/webp'?'webp':'jpg';uploadedPath=currentUser.id+'/'+crypto.randomUUID()+'.'+ext;const {error:uploadError}=await supabase.storage.from('adventure-avatars').upload(uploadedPath,pendingAvatarFile,{cacheControl:'3600',upsert:false,contentType:pendingAvatarFile.type});if(uploadError)throw uploadError;nextPath=uploadedPath;}if(!nextPath)throw new Error('Choose a photo or an Adventure portrait first.');const {error}=await supabase.from('profiles').update({avatar_path:nextPath}).eq('id',currentUser.id);if(error)throw error;const old=currentAvatarPath;currentAvatarPath=nextPath;pendingAvatarFile=null;selectedPreset=null;$('#avatar-file').value='';await renderAvatar(nextPath);if(old&&old!==nextPath&&!old.startsWith('preset:'))await supabase.storage.from('adventure-avatars').remove([old]);notice($('#profile-message'),'Your profile picture has been saved.');}catch(error){if(uploadedPath)await supabase.storage.from('adventure-avatars').remove([uploadedPath]);notice($('#profile-message'),'Could not save your profile picture: '+(error.message||'Please try again.'),true);}finally{b.disabled=false;b.textContent='Save profile picture';}});
@@ -153,7 +165,9 @@ async function loadProfile(user){
  currentUser=user;showProfile(true);$('#signed-in-as').textContent=user.email||'Signed-in member';
  const {data,error}=await supabase.from('profiles').select('display_name,username,country,bio,interests,is_discoverable,avatar_path').eq('id',user.id).single();
  if(error){notice($('#profile-message'),'Your profile could not be loaded: '+error.message,true);return;}
- currentAvatarPath=data.avatar_path||null;await renderAvatar(currentAvatarPath);$('#display-name').value=data.display_name||'';$('#username').value=data.username||'';$('#country').value=data.country||'';$('#bio').value=data.bio||'';$('#interests').value=(data.interests||[]).join(', ');$('#discoverable').checked=!!data.is_discoverable;
+ currentAvatarPath=data.avatar_path||null;
+ if(!currentAvatarPath&&user.user_metadata?.avatar_choice==='avatar'&&user.user_metadata?.avatar_preset){currentAvatarPath=user.user_metadata.avatar_preset;const {error:avatarInitError}=await supabase.from('profiles').update({avatar_path:currentAvatarPath}).eq('id',user.id);if(avatarInitError)notice($('#profile-message'),'Your account is ready, but the avatar could not be saved yet. Please choose it below and save.',true);}
+ await renderAvatar(currentAvatarPath);$('#display-name').value=data.display_name||user.user_metadata?.display_name||'';$('#username').value=data.username||'';$('#country').value=data.country||'';$('#bio').value=data.bio||'';$('#interests').value=(data.interests||[]).join(', ');$('#discoverable').checked=!!data.is_discoverable;
  showProfile(true);await loadMemberAppeals(user);await loadBlockedAccounts(user);
  const requested=new URLSearchParams(location.search).get('next');
  if(requested){
@@ -173,11 +187,16 @@ $('#hide-signup').addEventListener('click',()=>$('#signup-panel').classList.add(
 $('#signup-form').addEventListener('submit',async e=>{
  e.preventDefault();
  const b=$('#signup-button');b.disabled=true;b.textContent='Creating account…';
- const name=$('#signup-name').value.trim(),email=$('#signup-email').value.trim(),password=$('#signup-password').value;
- const {data,error}=await supabase.auth.signUp({email,password,options:{data:{display_name:name},emailRedirectTo:location.origin+location.pathname+location.search}});
+ const name=$('#signup-name').value.trim(),email=$('#signup-email').value.trim(),password=$('#signup-password').value,choice=document.querySelector('input[name="signup-avatar-choice"]:checked')?.value||'photo';
+ if(choice==='photo'&&!signupAvatarFile){notice($('#signup-message'),'Please choose your real photo, or select the Adventure avatar option.',true);b.disabled=false;b.textContent='Create account';return;}
+ const metadata={display_name:name,avatar_choice:choice,avatar_preset:choice==='avatar'?signupAvatarPreset:null};
+ const {data,error}=await supabase.auth.signUp({email,password,options:{data:metadata,emailRedirectTo:location.origin+location.pathname+location.search}});
  if(error){notice($('#signup-message'),error.message,true);}
- else if(data.session&&data.user){notice($('#signup-message'),'Your Adventure account has been created. Welcome!');await loadProfile(data.user);}
- else{notice($('#signup-message'),'Almost there! Check your email and confirm your address to activate your Adventure account. Then return here and sign in.');}
+ else if(data.session&&data.user){
+  notice($('#signup-message'),'Account created. Setting up your profile picture…');await loadProfile(data.user);
+  if(choice==='photo'&&signupAvatarFile){pendingAvatarFile=signupAvatarFile;$('#avatar-file').value='';$('#avatar-preview').src=signupAvatarObjectUrl;$('#save-avatar').click();}
+  else if(choice==='avatar'){notice($('#profile-message'),'Your Adventure avatar has been saved to your profile.');}
+ }else{notice($('#signup-message'),choice==='photo'?'Confirm your email and sign in, then choose your photo on your profile and save it. Your real-photo choice has been kept.':'Confirm your email and sign in. Your selected Adventure avatar will be applied to your profile.');}
  b.disabled=false;b.textContent='Create account';
 });
 $('#forgot').addEventListener('click',async()=>{
