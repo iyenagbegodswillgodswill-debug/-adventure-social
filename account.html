@@ -178,15 +178,19 @@ $('#save-avatar').addEventListener('click',async()=>{
   if(saveError)throw new Error('Profile save failed: '+saveError.message);
   if(!saved||saved.avatar_path!==nextPath)throw new Error('The photo uploaded, but Adventure did not confirm the profile update. Check that your account is allowed to edit its profile, then try again.');
   profileSaved=true;
+  const old=currentAvatarPath;
+  currentAvatarPath=nextPath;
+  pendingAvatarFile=null;
+  selectedPreset=null;
+  $('#avatar-file').value='';
   const {data:urlData,error:urlError}=nextPath.startsWith('preset:')?{data:null,error:null}:await supabase.storage.from('adventure-avatars').createSignedUrl(nextPath,3600);
-  if(urlError||(!nextPath.startsWith('preset:')&&!urlData?.signedUrl))throw new Error('Your photo was saved but could not be displayed: '+(urlError?.message||'Signed photo URL unavailable.'));
-  const old=currentAvatarPath;currentAvatarPath=nextPath;pendingAvatarFile=null;selectedPreset=null;$('#avatar-file').value='';
+  if(urlError||(!nextPath.startsWith('preset:')&&!urlData?.signedUrl))throw new Error('The picture is saved, but its preview could not be refreshed yet.');
   await renderAvatar(nextPath);
   if(old&&old!==nextPath&&!old.startsWith('preset:')){const {error:removeError}=await supabase.storage.from('adventure-avatars').remove([old]);if(removeError)console.warn('Old avatar cleanup failed:',removeError.message);}
-  notice($('#profile-message'),'Your profile picture has been saved successfully.');
+  notice($('#profile-message'),'Your profile picture has been saved successfully and will stay on your profile until you change it.');
  }catch(error){
   if(uploadedPath&&!profileSaved){const {error:cleanupError}=await supabase.storage.from('adventure-avatars').remove([uploadedPath]);if(cleanupError)console.warn('Temporary avatar cleanup failed:',cleanupError.message);}
-  notice($('#profile-message'),'Could not save your profile picture: '+(error.message||'Please try again.'),true);
+  notice($('#profile-message'),profileSaved?'Your profile picture is saved. The preview could not load just now; refresh this page to display it.':'Could not save your profile picture: '+(error.message||'Please try again.'),!profileSaved);
  }finally{b.disabled=false;b.textContent='Save profile picture';}
 });
 
