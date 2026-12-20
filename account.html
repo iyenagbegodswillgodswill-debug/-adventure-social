@@ -161,7 +161,7 @@ $('#avatar-options').addEventListener('click',e=>{const b=e.target.closest('[dat
 $('#avatar-file').addEventListener('change',()=>{const file=$('#avatar-file').files?.[0];if(!file)return;if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5242880){notice($('#profile-message'),'Choose a JPG, PNG or WebP image no larger than 5 MB.',true);$('#avatar-file').value='';return;}pendingAvatarFile=file;selectedPreset=null;document.querySelectorAll('[data-avatar-preset]').forEach(x=>x.setAttribute('aria-pressed','false'));if(avatarObjectUrl)URL.revokeObjectURL(avatarObjectUrl);avatarObjectUrl=URL.createObjectURL(file);$('#avatar-preview').src=avatarObjectUrl;});
 $('#save-avatar').addEventListener('click',async()=>{
  const b=$('#save-avatar');if(!currentUser){notice($('#profile-message'),'Please sign in again before saving your profile picture.',true);return;}
- b.disabled=true;b.textContent='Saving…';let uploadedPath=null;
+ b.disabled=true;b.textContent='Saving…';let uploadedPath=null,profileSaved=false;
  try{
   const {data:{user},error:authError}=await supabase.auth.getUser();if(authError||!user)throw authError||new Error('Your sign-in session has expired. Please sign in again.');
   let nextPath=selectedPreset||currentAvatarPath;
@@ -176,7 +176,7 @@ $('#save-avatar').addEventListener('click',async()=>{
   if(!nextPath)throw new Error('Choose a photo or an Adventure portrait first.');
   const {data:saved,error:saveError}=await supabase.from('profiles').update({avatar_path:nextPath}).eq('id',user.id).select('id,avatar_path').maybeSingle();
   if(saveError)throw new Error('Profile save failed: '+saveError.message);
-  if(!saved||saved.avatar_path!==nextPath)throw new Error('The photo uploaded, but Adventure did not confirm the profile update. Check that your account is allowed to edit its profile, then try again.');
+  if(!saved||saved.avatar_path!==nextPath)throw new Error('The photo uploaded, but Adventure did not confirm the profile update. Check that your account is allowed to edit its profile, then try again.');\n  profileSaved=true;
   const {data:urlData,error:urlError}=nextPath.startsWith('preset:')?{data:null,error:null}:await supabase.storage.from('adventure-avatars').createSignedUrl(nextPath,3600);
   if(urlError||(!nextPath.startsWith('preset:')&&!urlData?.signedUrl))throw new Error('Your photo was saved but could not be displayed: '+(urlError?.message||'Signed photo URL unavailable.'));
   const old=currentAvatarPath;currentAvatarPath=nextPath;pendingAvatarFile=null;selectedPreset=null;$('#avatar-file').value='';
@@ -184,7 +184,7 @@ $('#save-avatar').addEventListener('click',async()=>{
   if(old&&old!==nextPath&&!old.startsWith('preset:')){const {error:removeError}=await supabase.storage.from('adventure-avatars').remove([old]);if(removeError)console.warn('Old avatar cleanup failed:',removeError.message);}
   notice($('#profile-message'),'Your profile picture has been saved successfully.');
  }catch(error){
-  if(uploadedPath){const {error:cleanupError}=await supabase.storage.from('adventure-avatars').remove([uploadedPath]);if(cleanupError)console.warn('Temporary avatar cleanup failed:',cleanupError.message);}
+  if(uploadedPath&&!profileSaved){const {error:cleanupError}=await supabase.storage.from('adventure-avatars').remove([uploadedPath]);if(cleanupError)console.warn('Temporary avatar cleanup failed:',cleanupError.message);}
   notice($('#profile-message'),'Could not save your profile picture: '+(error.message||'Please try again.'),true);
  }finally{b.disabled=false;b.textContent='Save profile picture';}
 });
