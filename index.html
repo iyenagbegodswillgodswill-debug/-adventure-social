@@ -136,7 +136,25 @@ main{color:var(--ink)}.intro p,.heading small,.feed-topline span,.post-author sm
 .theme-choice{border:1px solid #44444b;background:#222228;color:#eee;border-radius:12px;padding:12px 8px;font-weight:700;font-size:12px;display:grid;justify-items:center;gap:8px}
 .theme-choice[aria-pressed="true"]{border:2px solid var(--theme-accent);padding:11px 7px;background:var(--theme-accent-soft)}
 .theme-swatch{width:28px;height:28px;border-radius:50%;border:3px solid #ffffff30;display:block}
-.theme-close{margin-top:16px;width:100%;padding:11px;border:0;border-radius:11px;background:var(--theme-accent);color:#090909;font-weight:800}</style><link rel="stylesheet" href="./adventure-theme.css"><script defer src="./adventure-theme.js"></script><script defer src="./adventure-language.js"></script><script type="application/ld+json">
+.theme-close{margin-top:16px;width:100%;padding:11px;border:0;border-radius:11px;background:var(--theme-accent);color:#090909;font-weight:800}
+/* X-inspired compact post composer */
+#feed-post-form.composer{position:relative;width:min(100%,650px);margin:12px auto;padding:16px 16px 13px 68px;border:1px solid #e5e7eb;border-radius:16px;background:#fff;box-shadow:0 1px 2px rgba(15,23,42,.035)}
+#feed-post-form.composer:before{content:"";position:absolute;left:16px;top:43px;width:38px;height:38px;border-radius:50%;background:#e9eef2;box-shadow:inset 0 0 0 1px #dce3e9}
+#feed-post-form.composer>strong{display:block;margin:0 0 5px;color:#667085;font-size:12px;font-weight:650;letter-spacing:.1px}
+#feed-post-form #feed-post-body{display:block;width:100%;min-height:76px;max-height:240px;padding:8px 0;border:0;border-radius:0;background:transparent;color:#182230;font-size:17px;line-height:1.45;resize:vertical;outline:none;box-shadow:none}
+#feed-post-form #feed-post-body::placeholder{color:#89939f}
+#feed-post-form .row{display:flex!important;align-items:center;gap:7px!important;flex-wrap:wrap!important}
+#feed-post-form .row:first-of-type{margin:8px 0 10px!important;padding-top:10px;border-top:1px solid #edf0f2}
+#feed-post-form .row:first-of-type .follow,#feed-post-form .row:first-of-type a.follow{display:inline-flex!important;align-items:center;justify-content:center;width:auto!important;min-height:34px;padding:6px 10px!important;border:1px solid #e4e8ec!important;border-radius:999px!important;background:#f8fafc!important;color:#344054!important;font-size:12px!important;font-weight:650!important;line-height:1.2;text-decoration:none!important;box-shadow:none!important}
+#feed-post-form .row:first-of-type .follow:hover{background:#eef2f6!important}
+#feed-post-form #feed-media-status{flex:1 1 100%;padding:0 2px;font-size:10px;color:#89939f}
+#feed-post-form .row:last-of-type{justify-content:space-between!important;margin-top:8px!important;padding-top:10px;border-top:1px solid #edf0f2}
+#feed-post-form #feed-post-visibility{max-width:210px;border:0!important;border-radius:999px!important;background:#f3f6f8!important;color:#475467;padding:8px 11px!important;font-size:11px}
+#feed-post-form #feed-post-submit{width:auto!important;min-height:36px;padding:8px 17px!important;border:0!important;border-radius:999px!important;background:#17324d!important;color:#fff!important;font-size:13px!important;font-weight:750!important}
+#feed-post-form #feed-post-submit:disabled{opacity:.55}
+#feed-post-form #video-studio,#feed-post-form #feed-media-preview,#feed-post-form #feed-photo-editor{margin-left:-52px!important}
+@media(max-width:480px){#feed-post-form.composer{padding:14px 12px 12px 58px;border-radius:14px}#feed-post-form.composer:before{left:12px;top:40px;width:34px;height:34px}#feed-post-form #feed-post-body{font-size:16px;min-height:68px}#feed-post-form .row:first-of-type .follow,#feed-post-form .row:first-of-type a.follow{font-size:11px!important;padding:6px 8px!important}}
+</style><link rel="stylesheet" href="./adventure-theme.css"><script defer src="./adventure-theme.js"></script><script defer src="./adventure-language.js"></script><script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@graph": [
