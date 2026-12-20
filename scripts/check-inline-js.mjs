@@ -14,6 +14,8 @@ for (const file of files) {
   const scripts = html.split('<script').slice(1).map(block => {
     const start = block.indexOf('>');
     const end = block.indexOf('</script>');
+    const attributes = start >= 0 ? block.slice(0, start) : '';
+    if (/\\btype\\s*=\\s*["']application\\/ld\\+json["']/i.test(attributes)) return '';
     return start >= 0 && end >= 0 ? block.slice(start + 1, end) : '';
   }).filter(code => code.trim());
   let fileFailed = false;
