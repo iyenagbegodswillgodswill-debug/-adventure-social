@@ -176,7 +176,8 @@ $('#save-avatar').addEventListener('click',async()=>{
   if(!nextPath)throw new Error('Choose a photo or an Adventure portrait first.');
   const {data:saved,error:saveError}=await supabase.from('profiles').update({avatar_path:nextPath}).eq('id',user.id).select('id,avatar_path').maybeSingle();
   if(saveError)throw new Error('Profile save failed: '+saveError.message);
-  if(!saved||saved.avatar_path!==nextPath)throw new Error('The photo uploaded, but Adventure did not confirm the profile update. Check that your account is allowed to edit its profile, then try again.');\n  profileSaved=true;
+  if(!saved||saved.avatar_path!==nextPath)throw new Error('The photo uploaded, but Adventure did not confirm the profile update. Check that your account is allowed to edit its profile, then try again.');
+  profileSaved=true;
   const {data:urlData,error:urlError}=nextPath.startsWith('preset:')?{data:null,error:null}:await supabase.storage.from('adventure-avatars').createSignedUrl(nextPath,3600);
   if(urlError||(!nextPath.startsWith('preset:')&&!urlData?.signedUrl))throw new Error('Your photo was saved but could not be displayed: '+(urlError?.message||'Signed photo URL unavailable.'));
   const old=currentAvatarPath;currentAvatarPath=nextPath;pendingAvatarFile=null;selectedPreset=null;$('#avatar-file').value='';
