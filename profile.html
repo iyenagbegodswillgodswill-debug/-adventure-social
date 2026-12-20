@@ -30,8 +30,8 @@
   </div>
  </section>
  <section class="card hidden" id="content-card">
-  <div class="tabs"><button class="tab active" data-tab="posts">Posts</button><button class="tab" data-tab="videos">Videos</button><button class="tab" data-tab="friends">Friends</button></div>
-  <div id="profile-posts" class="grid"></div><div id="profile-videos" class="grid hidden"></div><div id="profile-friends" class="list hidden"></div>
+  <div class="tabs"><button class="tab active" data-tab="posts">Posts</button><button class="tab" data-tab="videos">Videos</button><button class="tab" data-tab="reposts">Reposts</button><button class="tab" data-tab="friends">Friends</button></div>
+  <div id="profile-posts" class="grid"></div><div id="profile-videos" class="grid hidden"></div><div id="profile-reposts" class="grid hidden"></div><div id="profile-friends" class="list hidden"></div>
  </section>
 </div>
 <div id="list-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="list-title"><div class="modal-card"><div class="modal-head"><h2 id="list-title">People</h2><button class="btn" id="close-list">Close</button></div><div id="list-content" class="list"></div></div></div>
@@ -41,12 +41,12 @@ import {createClient} from 'https://esm.sh/@supabase/supabase-js@2.57.0';
 import {avatarDataUrl} from './adventure-avatars.js';
 const supabase=createClient('https://fhjhbkbyglchiiunwohy.supabase.co','sb_publishable_hAnq_0mwuXZowP77K-xluA_yHRhlyhq',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const $=s=>document.querySelector(s), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const params=new URLSearchParams(location.search);let viewer=null,profile=null,posts=[],followers=[],following=[],friends=[];
+const params=new URLSearchParams(location.search);let viewer=null,profile=null,posts=[],reposts=[],followers=[],following=[],friends=[];
 function toast(msg){const el=$('#toast');el.textContent=msg;el.classList.remove('hidden');setTimeout(()=>el.classList.add('hidden'),2800)}
 function fmt(n){return Number(n||0).toLocaleString()}
 function age(date){const d=new Date(date);if(!date||isNaN(d))return 'Member';let m=(new Date().getFullYear()-d.getFullYear())*12+(new Date().getMonth()-d.getMonth());if(new Date().getDate()<d.getDate())m--;if(m<1)return 'Joined today';const y=Math.floor(m/12),r=m%12;return 'On Adventure for '+(y?y+' year'+(y===1?'':'s')+(r?' ':''):'')+(r?r+' month'+(r===1?'':'s'):'')}
 function personHtml(p){const initials=(p.display_name||'A').trim().slice(0,1).toUpperCase();return '<div class="person"><div class="mini">'+esc(initials)+'</div><div class="detail"><strong>'+esc(p.display_name||'Adventure member')+'</strong><div class="muted">'+(p.username?'@'+esc(p.username):'Adventure member')+'</div></div></div>'}
-function setTab(tab){document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));['posts','videos','friends'].forEach(k=>$('#profile-'+k).classList.toggle('hidden',k!==tab))}
+function setTab(tab){document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));['posts','videos','reposts','friends'].forEach(k=>$('#profile-'+k).classList.toggle('hidden',k!==tab))}
 async function signedMedia(path){if(!path)return null;const {data,error}=await supabase.storage.from('adventure-post-media').createSignedUrl(path,3600);return error?null:data?.signedUrl||null}
 async function openList(which){const rows=which==='followers'?followers:which==='following'?following:which==='friends'?friends:[];$('#list-title').textContent=which[0].toUpperCase()+which.slice(1);$('#list-content').innerHTML=rows.length?rows.map(personHtml).join(''):'<div class="notice">No '+which+' yet.</div>';$('#list-modal').classList.remove('hidden')}
 async function load(){
@@ -61,12 +61,13 @@ async function load(){
  $('#avatar').textContent=(p.display_name||'A').trim().slice(0,1).toUpperCase();
  if(p.avatar_path){let avatarUrl=avatarDataUrl(p.avatar_path);if(!avatarUrl){const {data:avatarData}=await supabase.storage.from('adventure-avatars').createSignedUrl(p.avatar_path,3600);avatarUrl=avatarData?.signedUrl||null;}if(avatarUrl){const image=document.createElement('img');image.src=avatarUrl;image.alt=(p.display_name||'Member')+' profile picture';$('#avatar').textContent='';$('#avatar').append(image);}}
  $('#profile-actions').innerHTML=own?'<a class="btn primary" href="./account.html">Edit profile</a><a class="btn" href="./index.html">Create a post</a>':(viewer?'<button class="btn primary" id="follow-toggle">Follow</button><a class="btn" href="./messages.html">Message</a>':'<a class="btn primary" href="./account.html">Sign in to follow</a>');
- const [f1,f2,postResult]=await Promise.all([
+ const [f1,f2,postResult,repostResult]=await Promise.all([
   supabase.from('follows').select('follower_id').eq('followed_id',id),
   supabase.from('follows').select('followed_id').eq('follower_id',id),
-  supabase.from('posts').select('id,body,media_type,media_path,created_at').eq('author_id',id).eq('status','published').order('created_at',{ascending:false}).limit(100)
+  supabase.from('posts').select('id,body,media_type,media_path,created_at').eq('author_id',id).eq('status','published').order('created_at',{ascending:false}).limit(100),
+  supabase.from('post_reposts').select('id,post_id,created_at,posts(id,author_id,body,media_type,media_path,created_at,status)').eq('user_id',id).order('created_at',{ascending:false}).limit(100)
  ]);
- if(!f1.error)followers=f1.data||[];if(!f2.error)following=f2.data||[];if(!postResult.error)posts=postResult.data||[];
+ if(!f1.error)followers=f1.data||[];if(!f2.error)following=f2.data||[];if(!postResult.error)posts=postResult.data||[];if(!repostResult.error)reposts=(repostResult.data||[]).filter(x=>x.posts&&x.posts.status==='published');
  const followerIds=followers.map(x=>x.follower_id),followingIds=following.map(x=>x.followed_id);
  const mutualIds=followerIds.filter(uid=>followingIds.includes(uid));
  const ids=[...new Set([...followerIds,...followingIds,...mutualIds])];
@@ -78,7 +79,7 @@ async function load(){
  if(postIds.length){const {count,error}=await supabase.from('post_likes').select('post_id',{count:'exact',head:true}).in('post_id',postIds);if(!error)likes=count||0;}
  $('#likes-count').textContent=fmt(likes);const videos=posts.filter(x=>x.media_type==='video');$('#video-count').textContent=fmt(videos.length)+' videos posted';
  async function renderTiles(rows,target){const host=$(target);host.innerHTML='';if(!rows.length){host.innerHTML='<div class="notice">Nothing posted here yet.</div>';return}for(const post of rows){const tile=document.createElement('a');tile.className='tile';tile.href='./index.html?post='+encodeURIComponent(post.id);if(post.media_path){const url=await signedMedia(post.media_path);if(url){if(post.media_type==='video'){tile.innerHTML='<video muted playsinline preload="metadata" src="'+esc(url)+'"></video><span class="play">▶</span>'}else tile.innerHTML='<img loading="lazy" src="'+esc(url)+'" alt="Post photo">';}else tile.textContent=post.body||'Media unavailable'}else{tile.style.cssText='display:grid;place-items:center;padding:12px;text-decoration:none;font-size:13px;overflow-wrap:anywhere';tile.textContent=post.body||'Text post'}host.append(tile)}}
- await renderTiles(posts,'#profile-posts');await renderTiles(videos,'#profile-videos');
+ await renderTiles(posts,'#profile-posts');await renderTiles(videos,'#profile-videos');await renderTiles(reposts.map(x=>x.posts),'#profile-reposts');
  $('#profile-friends').innerHTML=friends.length?friends.map(personHtml).join(''):'<div class="notice">Your mutual-follow friends will appear here.</div>';
  $('#profile-content').dataset.own=String(own);
  const followBtn=$('#follow-toggle');if(followBtn){const {data:rel}=await supabase.from('follows').select('followed_id').eq('follower_id',viewer.id).eq('followed_id',id).maybeSingle();followBtn.textContent=rel?'Following':'Follow';followBtn.addEventListener('click',async()=>{followBtn.disabled=true;const res=rel?await supabase.from('follows').delete().eq('follower_id',viewer.id).eq('followed_id',id):await supabase.from('follows').insert({follower_id:viewer.id,followed_id:id});if(res.error)toast(res.error.message);else{toast(rel?'Unfollowed':'Now following');location.reload()}followBtn.disabled=false})}
