@@ -26,11 +26,11 @@ function clean(value: string) {
   return decode(value).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
 }
 function tag(block: string, name: string) {
-  const re = new RegExp("<" + name + "(?:\s[^>]*)?>([\s\S]*?)<\/" + name + ">", "i");
+  const re = new RegExp(String.raw`<${name}(?:\\s[^>]*)?>([\\s\\S]*?)<\\/${name}>`, "i");
   return decode(block.match(re)?.[1] || "");
 }
 function attr(tagText: string, name: string) {
-  return tagText.match(new RegExp("\b" + name + "=[\\"']([^\\"']+)[\\"']", "i"))?.[1] || "";
+  return tagText.match(new RegExp(name + String.raw`=["']([^"']+)["']`, "i"))?.[1] || "";
 }
 function validMedia(value: string) {
   try {
