@@ -217,7 +217,7 @@ main{color:var(--ink)}.intro p,.heading small,.feed-topline span,.post-author sm
   <div id="story-list" class="story-list"><div class="story-loading">Loading stories…</div></div>
   <div class="story-create-controls"><label class="story-add-button" for="story-file-input">＋ Add to your story</label><input id="story-file-input" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime" hidden><input id="story-caption-input" type="text" maxlength="300" placeholder="Add a story caption (optional)" aria-label="Story caption"><span id="story-upload-status" role="status"></span></div>
  </section>
- <div id="story-viewer" class="story-viewer hidden" role="dialog" aria-modal="true" aria-label="View Adventure story"><button type="button" id="story-viewer-close" class="story-viewer-close" aria-label="Close story">×</button><div id="story-viewer-content"></div></div>
+ <div id="story-viewer" class="story-viewer hidden" role="dialog" aria-modal="true" aria-label="View Adventure story"><button type="button" id="story-viewer-close" class="story-viewer-close" aria-label="Close story">×</button><button type="button" id="story-viewer-prev" aria-label="Previous story" style="position:absolute;left:0;top:12%;bottom:12%;width:25%;z-index:2;border:0;background:transparent;color:transparent">Previous</button><button type="button" id="story-viewer-next" aria-label="Next story" style="position:absolute;right:0;top:12%;bottom:12%;width:25%;z-index:2;border:0;background:transparent;color:transparent">Next</button><div id="story-viewer-content"></div></div>
  <section id="story-editor" class="story-editor hidden" role="dialog" aria-modal="true" aria-label="Create your story">
   <div class="story-editor-panel">
    <div class="story-editor-head"><strong>Create your story</strong><button type="button" id="story-editor-close" aria-label="Close editor">×</button></div>
@@ -571,13 +571,21 @@ async function publishAdventureStory(file){
  if(uploadError){await supabase.from('story_posts').delete().eq('id',id);status.textContent='Upload failed: '+uploadError.message;button.disabled=false;button.textContent='Share story';return;}
  input.value='';document.querySelector('#story-caption-input').value='';status.textContent='Your story is live for 24 hours.';button.disabled=false;button.textContent='Share story';closeStoryEditor();await loadAdventureStories();showToast('Your story has been shared.');
 }
-function openAdventureStory(id){
- const story=activeStories.find(x=>x.id===id);if(!story)return;
+let activeStoryIndex=0,storyAdvanceTimer=null;
+function renderAdventureStory(){
+ const story=activeStories[activeStoryIndex];if(!story)return;
  const viewer=document.querySelector('#story-viewer'),content=document.querySelector('#story-viewer-content');
- content.innerHTML='<div class="story-viewer-card"><div class="story-viewer-meta">'+escapeHtml(story.author_name)+' · '+escapeHtml(new Date(story.created_at).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}))+'</div>'+(story.media_type==='video'?'<video controls autoplay playsinline src="'+escapeHtml(story.media_url)+'"></video>':'<img src="'+escapeHtml(story.media_url)+'" alt="Adventure story">')+(story.caption?'<div class="story-viewer-caption">'+escapeHtml(story.caption)+'</div>':'')+(story.audio_url?'<div class="story-viewer-caption" style="bottom:64px"><strong>♫ '+escapeHtml(story.audio_title||'Adventure Studio music')+'</strong><audio controls preload="none" style="width:100%;height:34px" src="'+escapeHtml(story.audio_url)+'"></audio></div>':'')+'</div>';
+ const progress='<div class="story-viewer-progress">'+activeStories.map((x,i)=>'<span class="'+(i<=activeStoryIndex?'active':'')+'"></span>').join('')+'</div>';
+ content.innerHTML='<div class="story-viewer-card">'+progress+'<div class="story-viewer-meta">'+escapeHtml(story.author_name)+' · '+escapeHtml(new Date(story.created_at).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}))+'</div>'+(story.media_type==='video'?'<video id="story-active-video" controls autoplay playsinline src="'+escapeHtml(story.media_url)+'"></video>':'<img src="'+escapeHtml(story.media_url)+'" alt="Adventure story">')+(story.caption?'<div class="story-viewer-caption">'+escapeHtml(story.caption)+'</div>':'')+(story.audio_url?'<div class="story-viewer-caption" style="bottom:64px"><strong>♫ '+escapeHtml(story.audio_title||'Adventure Studio music')+'</strong><audio controls preload="none" style="width:100%;height:34px" src="'+escapeHtml(story.audio_url)+'"></audio></div>':'')+'</div>';
+ const video=document.querySelector('#story-active-video');
+ if(video){video.addEventListener('ended',nextAdventureStory);clearTimeout(storyAdvanceTimer);}
+ else{clearTimeout(storyAdvanceTimer);storyAdvanceTimer=setTimeout(nextAdventureStory,5000);}
  viewer.classList.remove('hidden');document.body.style.overflow='hidden';
 }
-function closeAdventureStory(){document.querySelector('#story-viewer').classList.add('hidden');document.querySelector('#story-viewer-content').innerHTML='';document.body.style.overflow='';}
+function openAdventureStory(id){const index=activeStories.findIndex(x=>x.id===id);if(index<0)return;activeStoryIndex=index;renderAdventureStory();}
+function nextAdventureStory(){if(activeStoryIndex<activeStories.length-1){activeStoryIndex++;renderAdventureStory();}else closeAdventureStory();}
+function previousAdventureStory(){if(activeStoryIndex>0){activeStoryIndex--;renderAdventureStory();}else clearTimeout(storyAdvanceTimer);}
+function closeAdventureStory(){clearTimeout(storyAdvanceTimer);document.querySelector('#story-viewer').classList.add('hidden');document.querySelector('#story-viewer-content').innerHTML='';document.body.style.overflow='';}
 document.querySelector('#story-file-input').addEventListener('change',e=>{const file=e.target.files?.[0];if(file)openStoryEditor(file);});
 document.querySelector('#story-editor-close').addEventListener('click',closeStoryEditor);
 document.querySelector('#story-editor-text').addEventListener('input',e=>{const p=document.querySelector('#story-editor-text-preview');p.textContent=e.target.value;p.style.color=storyTextColor;});
@@ -593,6 +601,8 @@ document.querySelector('#story-draw-layer').addEventListener('pointerup',()=>{if
 document.querySelector('#story-publish-button').addEventListener('click',()=>publishAdventureStory(selectedStoryFile));
 document.querySelector('#story-list').addEventListener('click',e=>{const b=e.target.closest('[data-open-story]');if(b)openAdventureStory(b.dataset.openStory);});
 document.querySelector('#story-viewer-close').addEventListener('click',closeAdventureStory);
+document.querySelector('#story-viewer-next').addEventListener('click',nextAdventureStory);
+document.querySelector('#story-viewer-prev').addEventListener('click',previousAdventureStory);
 document.querySelector('#story-viewer').addEventListener('click',e=>{if(e.target.id==='story-viewer')closeAdventureStory();});
 async function loadFeed(){
  const guest=document.querySelector('#feed-guest'),composer=document.querySelector('#feed-post-form'),host=document.querySelector('#feed-list');
