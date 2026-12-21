@@ -4,6 +4,7 @@ const cors = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Content-Type": "application/json; charset=utf-8"
 };
+
 const feeds = [
   { name: "BBC News Africa", url: "https://feeds.bbci.co.uk/news/world/africa/rss.xml" },
   { name: "Africanews", url: "https://www.africanews.com/feed/rss" },
@@ -11,49 +12,111 @@ const feeds = [
   { name: "The Guardian Africa", url: "https://www.theguardian.com/world/africa/rss" },
   { name: "France 24 Africa", url: "https://www.france24.com/en/africa/rss" }
 ];
+
 let cached: { at: number; items: unknown[] } | null = null;
-function clean(value: string) {
-  return value.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1").replace(/<[^>]*>/g, " ")
+
+function decode(value: string) {
+  return value
+    .replace(/<!\\[CDATA\\[([\\s\\S]*?)\\]\\]>/g, "$1")
     .replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&quot;/gi, '"')
     .replace(/&#39;|&apos;/gi, "'").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">")
-    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n))).replace(/\s+/g, " ").trim();
+    .replace(/&#(\\d+);/g, (_, n) => String.fromCodePoint(Number(n)));
+}
+function clean(value: string) {
+  return decode(value).replace(/<[^>]*>/g, " ").replace(/\\s+/g, " ").trim();
 }
 function tag(block: string, name: string) {
   const re = new RegExp("<" + name + "(?:\\s[^>]*)?>([\\s\\S]*?)<\\/" + name + ">", "i");
-  return clean(block.match(re)?.[1] || "");
+  return decode(block.match(re)?.[1] || "");
+}
+function attr(tagText: string, name: string) {
+  return tagText.match(new RegExp("\\b" + name + "=[\\\"']([^\\\"']+)[\\\"']", "i"))?.[1] || "";
+}
+function validMedia(value: string) {
+  try {
+    const url = new URL(decode(value).trim());
+    return url.protocol === "https:" ? url.href : null;
+  } catch { return null; }
 }
 function imageOf(block: string) {
-  const raw = block.match(/<(?:media:content|media:thumbnail|enclosure)[^>]+url=["']([^"']+)["']/i)?.[1];
-  return raw && /^https:\/\//i.test(raw) ? raw : null;
+  const candidates: string[] = [];
+  for (const match of block.matchAll(/<(?:media:content|media:thumbnail|enclosure)[^>]*>/gi)) {
+    const t = match[0], type = attr(t, "type").toLowerCase(), medium = attr(t, "medium").toLowerCase();
+    const url = attr(t, "url") || attr(t, "href");
+    if ((type.startsWith("image/") || medium === "image" || /\\.(jpe?g|png|webp|gif)(?:[?#]|$)/i.test(url)) && url) candidates.push(url);
+  }
+  const html = tag(block, "content:encoded") || tag(block, "description") || tag(block, "summary") || "";
+  for (const match of html.matchAll(/<img\\b[^>]*>/gi)) {
+    const t = match[0];
+    candidates.push(attr(t, "src") || attr(t, "data-src") || attr(t, "data-original"));
+  }
+  for (const candidate of candidates) {
+    const url = validMedia(candidate);
+    if (url) return url;
+  }
+  return null;
 }
+function videoOf(block: string) {
+  for (const match of block.matchAll(/<(?:media:content|enclosure)[^>]*>/gi)) {
+    const t = match[0], type = attr(t, "type").toLowerCase(), medium = attr(t, "medium").toLowerCase();
+    const url = attr(t, "url") || attr(t, "href");
+    if ((type.startsWith("video/") || medium === "video" || /\\.(mp4|webm|ogg)(?:[?#]|$)/i.test(url)) && url) {
+      const safe = validMedia(url);
+      if (safe) return safe;
+    }
+  }
+  return null;
+}
+
 async function loadFeed(feed: { name: string; url: string }) {
   try {
-    const response = await fetch(feed.url, { headers: { "User-Agent": "AdventureNews/1.0" }, signal: AbortSignal.timeout(8000) });
+    const response = await fetch(feed.url, {
+      headers: { "User-Agent": "AdventureNews/1.0 (+https://iyenagbegodswillgodswill-debug.github.io/-adventure-social/)" },
+      signal: AbortSignal.timeout(8000)
+    });
     if (!response.ok) return [];
     const xml = await response.text();
-    const blocks = [...xml.matchAll(/<(item|entry)(?:\s[^>]*)?>([\s\S]*?)<\/\1>/gi)];
+    const blocks = [...xml.matchAll(/<(item|entry)(?:\\s[^>]*)?>([\\s\\S]*?)<\\/\\1>/gi)];
     return blocks.slice(0, 25).map(match => {
       const block = match[2];
-      const linkTag = block.match(/<link[^>]+href=["']([^"']+)["'][^>]*\/?\s*>/i)?.[1];
-      const link = tag(block, "link") || linkTag || tag(block, "guid");
-      const title = tag(block, "title");
-      const summary = tag(block, "description") || tag(block, "summary") || tag(block, "content");
-      const published = tag(block, "pubDate") || tag(block, "published") || tag(block, "updated");
-      if (!title || !link || !/^https:\/\//i.test(link)) return null;
-      let host = ""; try { host = new URL(link).hostname.replace(/^www\./, ""); } catch { return null; }
-      return { id: link, title, summary: summary.slice(0, 700), publisher: feed.name, domain: host, url: link, image: imageOf(block), published: published || null };
+      const linkTag = block.match(/<link[^>]+href=[\\"']([^\\"']+)[\\"'][^>]*\\/?\\s*>/i)?.[1];
+      const link = clean(tag(block, "link")) || linkTag || clean(tag(block, "guid"));
+      const title = clean(tag(block, "title"));
+      const content = tag(block, "content:encoded");
+      const summary = clean(tag(block, "description") || tag(block, "summary") || content || tag(block, "content"));
+      const published = clean(tag(block, "pubDate") || tag(block, "published") || tag(block, "updated"));
+      if (!title || !link || !/^https:\\/\\//i.test(link)) return null;
+      let host = "";
+      try { host = new URL(link).hostname.replace(/^www\\./, ""); } catch { return null; }
+      return {
+        id: link, title, summary: summary.slice(0, 700), publisher: feed.name,
+        domain: host, url: link, image: imageOf(block), video: videoOf(block),
+        published: published || null
+      };
     }).filter(Boolean);
   } catch { return []; }
 }
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "GET") return new Response(JSON.stringify({ error: "Method not allowed" }), { status: 405, headers: cors });
   const now = Date.now();
-  if (cached && now - cached.at < 300000) return new Response(JSON.stringify({ items: cached.items, cached: true }), { headers: { ...cors, "Cache-Control": "public, max-age=120, s-maxage=300" } });
+  if (cached && now - cached.at < 5 * 60 * 1000) {
+    return new Response(JSON.stringify({ items: cached.items, cached: true }), {
+      headers: { ...cors, "Cache-Control": "public, max-age=120, s-maxage=300" }
+    });
+  }
   const batches = await Promise.all(feeds.map(loadFeed));
   const seen = new Set<string>();
-  const items = batches.flat().filter((item: any) => { if (!item || seen.has(item.url)) return false; seen.add(item.url); return true; })
-    .sort((a: any, b: any) => (Date.parse(b.published || "") || 0) - (Date.parse(a.published || "") || 0)).slice(0, 80);
+  const items = batches.flat().filter((item: any) => {
+    if (!item || seen.has(item.url)) return false;
+    seen.add(item.url);
+    return true;
+  }).sort((a: any, b: any) => {
+    return (Date.parse(b.published || "") || 0) - (Date.parse(a.published || "") || 0);
+  }).slice(0, 80);
   if (items.length) cached = { at: now, items };
-  return new Response(JSON.stringify({ items, cached: false, updatedAt: new Date().toISOString() }), { headers: { ...cors, "Cache-Control": "public, max-age=120, s-maxage=300" } });
+  return new Response(JSON.stringify({ items, cached: false, updatedAt: new Date().toISOString() }), {
+    headers: { ...cors, "Cache-Control": "public, max-age=120, s-maxage=300" }
+  });
 });
