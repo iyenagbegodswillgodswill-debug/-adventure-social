@@ -86,7 +86,7 @@ body{padding-bottom:calc(88px + env(safe-area-inset-bottom))!important}
  </section>
 </section>
 <section id="profile-card" class="card hidden">
- <div class="profile-top"><div><div class="eyebrow">Your profile</div><h1>Make it yours</h1><p class="muted" id="signed-in-as"></p></div><span class="profile-badge">Member account</span></div>
+ <div class="profile-top"><div><div class="eyebrow">Your profile</div><h1>Make it yours</h1><p class="muted" id="signed-in-as"></p></div><div class="row" style="margin:0;align-items:center"><a class="secondary" id="preview-profile" href="./profile.html">Preview my profile</a><span class="profile-badge">Member account</span></div></div>
  <div id="profile-message" class="notice hidden" role="status"></div>
  <form id="profile-form">
   <div class="eyebrow">Your profile picture</div>
@@ -276,14 +276,46 @@ $('#recovery-password-form').addEventListener('submit',async e=>{
  finally{b.disabled=false;b.textContent='Save new password';}
 });
 $('#appeal-form').addEventListener('submit',async e=>{e.preventDefault();if(!currentUser)return;const reason=$('#appeal-reason').value.trim();if(reason.length<10){notice($('#appeal-message'),'Please explain your appeal in at least 10 characters.',true);return;}const b=$('#appeal-submit');b.disabled=true;b.textContent='Submitting…';const {error}=await supabase.from('member_appeals').insert({member_id:currentUser.id,reason});b.disabled=false;b.textContent='Submit appeal';if(error){notice($('#appeal-message'),error.message,true);return;}$('#appeal-reason').value='';await loadMemberAppeals(currentUser);});
-$('#profile-form').addEventListener('submit',async e=>{e.preventDefault();if(!currentUser)return;const b=$('#save-profile');b.disabled=true;b.textContent='Saving…';$('#profile-message').classList.add('hidden');
- const interests=$('#interests').value.split(',').map(x=>x.trim()).filter(Boolean);
- if(interests.length>10){notice($('#profile-message'),'Please choose no more than 10 interests.',true);b.disabled=false;b.textContent='Save profile';return;}
- const username=$('#username').value.trim().toLowerCase()||null;
- const payload={display_name:$('#display-name').value.trim(),username,country:$('#country').value.trim()||null,bio:$('#bio').value.trim(),interests,is_discoverable:$('#discoverable').checked};
- const {error}=await supabase.from('profiles').update(payload).eq('id',currentUser.id);
- if(error){notice($('#profile-message'),error.message,true);}else{notice($('#profile-message'),'Your profile has been saved.');}
- b.disabled=false;b.textContent='Save profile';
+$('#profile-form').addEventListener('submit',async e=>{
+ e.preventDefault();
+ if(!currentUser){notice($('#profile-message'),'Please sign in again before saving your profile.',true);return;}
+ const b=$('#save-profile');b.disabled=true;b.textContent='Saving…';$('#profile-message').classList.add('hidden');
+ let uploadedPath=null,profileSaved=false;
+ try{
+  const interests=$('#interests').value.split(',').map(x=>x.trim()).filter(Boolean);
+  if(interests.length>10)throw new Error('Please choose no more than 10 interests.');
+  const username=$('#username').value.trim().toLowerCase()||null;
+  if(username&&!/^[a-z0-9_]{3,24}$/.test(username))throw new Error('Username must be 3–24 characters using lowercase letters, numbers or underscores.');
+  const {data:{user},error:authError}=await supabase.auth.getUser();
+  if(authError||!user||user.id!==currentUser.id)throw authError||new Error('Your sign-in session has expired. Please sign in again.');
+  let nextAvatarPath=currentAvatarPath;
+  if(pendingAvatarFile){
+   if(!['image/jpeg','image/png','image/webp'].includes(pendingAvatarFile.type)||pendingAvatarFile.size>5242880)throw new Error('Choose a JPG, PNG or WebP image no larger than 5 MB.');
+   const ext=pendingAvatarFile.type==='image/png'?'png':pendingAvatarFile.type==='image/webp'?'webp':'jpg';
+   uploadedPath=user.id+'/'+crypto.randomUUID()+'.'+ext;
+   const {error:uploadError}=await supabase.storage.from('adventure-avatars').upload(uploadedPath,pendingAvatarFile,{cacheControl:'3600',upsert:false,contentType:pendingAvatarFile.type});
+   if(uploadError)throw new Error('Photo upload failed: '+uploadError.message);
+   nextAvatarPath=uploadedPath;
+  }else if(selectedPreset){
+   nextAvatarPath=selectedPreset;
+  }
+  const payload={display_name:$('#display-name').value.trim(),username,country:$('#country').value.trim()||null,bio:$('#bio').value.trim(),interests,is_discoverable:$('#discoverable').checked,avatar_path:nextAvatarPath};
+  if(!payload.display_name)throw new Error('Please enter your display name.');
+  const {data:saved,error}=await supabase.from('profiles').update(payload).eq('id',user.id).select('id,avatar_path').maybeSingle();
+  if(error)throw new Error('Profile save failed: '+error.message);
+  if(!saved||saved.avatar_path!==nextAvatarPath)throw new Error('Adventure did not confirm the profile update. Please try again.');
+  profileSaved=true;
+  const old=currentAvatarPath;
+  currentAvatarPath=nextAvatarPath;
+  pendingAvatarFile=null;selectedPreset=null;$('#avatar-file').value='';
+  document.querySelectorAll('[data-avatar-preset]').forEach(x=>x.setAttribute('aria-pressed','false'));
+  await renderAvatar(nextAvatarPath);
+  if(old&&old!==nextAvatarPath&&!old.startsWith('preset:')){const {error:removeError}=await supabase.storage.from('adventure-avatars').remove([old]);if(removeError)console.warn('Old avatar cleanup failed:',removeError.message);}
+  notice($('#profile-message'),'Your profile details and picture have been saved successfully.');
+ }catch(error){
+  if(uploadedPath&&!profileSaved){const {error:cleanupError}=await supabase.storage.from('adventure-avatars').remove([uploadedPath]);if(cleanupError)console.warn('Temporary avatar cleanup failed:',cleanupError.message);}
+  notice($('#profile-message'),profileSaved?'Your profile was saved, but its picture preview could not refresh. Reload this page to check it.':'Could not save your profile: '+(error.message||'Please try again.'),!profileSaved);
+ }finally{b.disabled=false;b.textContent='Save profile';}
 });
 async function signOut(){await supabase.auth.signOut();currentUser=null;showProfile(false);}
 $('#logout').addEventListener('click',signOut);
