@@ -156,6 +156,17 @@ main{color:var(--ink)}.intro p,.heading small,.feed-topline span,.post-author sm
 @media(max-width:480px){#feed-post-form.composer{padding:14px 12px 12px 58px;border-radius:14px}#feed-post-form.composer:before{left:12px;top:40px;width:34px;height:34px}#feed-post-form #feed-post-body{font-size:16px;min-height:68px}#feed-post-form .row:first-of-type .follow,#feed-post-form .row:first-of-type a.follow{font-size:11px!important;padding:6px 8px!important}}
 
 .news-share-preview{margin:10px 0;padding:10px;border:1px solid var(--line);border-radius:13px;background:var(--surface,#fff)}
+
+.story-strip{width:min(100%,760px);margin:12px auto;padding:13px;border:1px solid var(--line);border-radius:16px;background:var(--theme-surface,#fff)}
+.story-strip-head{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:10px}.story-strip-head strong{font-size:15px}.story-strip-head span,.story-loading{font-size:11px;color:var(--muted,#888)}
+.story-list{display:flex;gap:11px;overflow-x:auto;padding:3px 1px 9px;scrollbar-width:thin}
+.story-tile{flex:0 0 76px;display:flex;flex-direction:column;align-items:center;gap:5px;border:0;background:transparent;color:inherit;padding:0;cursor:pointer}
+.story-thumb{width:66px;height:88px;border-radius:13px;overflow:hidden;background:linear-gradient(145deg,#202a3b,#7c4b37);border:2px solid var(--theme-accent,#c9a44c);display:grid;place-items:center;position:relative}
+.story-thumb img,.story-thumb video{width:100%;height:100%;object-fit:cover}.story-thumb .story-plus{font-size:30px;color:white}.story-name{font-size:10px;max-width:74px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.story-add-button{display:inline-flex;align-items:center;justify-content:center;padding:8px 13px;border-radius:999px;background:var(--theme-accent,#c9a44c);color:#111;font-size:12px;font-weight:800;cursor:pointer}
+.story-create-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.story-create-controls input[type=text]{min-width:180px;flex:1;padding:8px 10px;border:1px solid var(--line);border-radius:999px;background:transparent;color:inherit;font-size:12px}.story-create-controls #story-upload-status{font-size:11px;color:var(--muted,#888);flex-basis:100%}
+.story-viewer{position:fixed;inset:0;z-index:9999;background:#08090cf5;display:grid;place-items:center;padding:18px}.story-viewer.hidden{display:none}.story-viewer-close{position:absolute;right:20px;top:14px;border:0;background:#ffffff20;color:white;border-radius:50%;width:42px;height:42px;font-size:28px;z-index:2}.story-viewer-card{width:min(100%,430px);height:min(82vh,760px);display:flex;flex-direction:column;justify-content:center;align-items:center;position:relative}.story-viewer-card img,.story-viewer-card video{width:100%;height:100%;object-fit:contain;border-radius:14px}.story-viewer-caption{position:absolute;bottom:12px;left:12px;right:12px;color:white;background:#0009;padding:10px;border-radius:10px;font-size:14px}.story-viewer-meta{color:#fff;font-size:12px;margin:0 0 8px;align-self:flex-start}
+@media(max-width:480px){.story-strip{padding:10px;border-radius:13px}.story-strip-head span{font-size:9px}.story-create-controls input[type=text]{flex-basis:100%}}
 </style><link rel="stylesheet" href="./adventure-theme.css"><script defer src="./adventure-theme.js"></script><script defer src="./adventure-language.js"></script><script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -200,6 +211,13 @@ main{color:var(--ink)}.intro p,.heading small,.feed-topline span,.post-author sm
 </div>
 <section id="feed-screen" class="hidden">
  <div class="feed-topline"><strong>For you</strong><span>Fresh posts from across Adventure</span></div>
+ <section id="story-strip" class="story-strip" aria-label="Adventure Stories">
+  <div class="story-strip-head"><strong>Stories</strong><span>Photos and videos · disappear after 24 hours</span></div>
+  <div id="story-list" class="story-list"><div class="story-loading">Loading stories…</div></div>
+  <div class="story-create-controls"><label class="story-add-button" for="story-file-input">＋ Add to your story</label><input id="story-file-input" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime" hidden><input id="story-caption-input" type="text" maxlength="300" placeholder="Add a story caption (optional)" aria-label="Story caption"><span id="story-upload-status" role="status"></span></div>
+ </section>
+ <div id="story-viewer" class="story-viewer hidden" role="dialog" aria-modal="true" aria-label="View Adventure story"><button type="button" id="story-viewer-close" class="story-viewer-close" aria-label="Close story">×</button><div id="story-viewer-content"></div></div>
+
  <div id="feed-guest" class="feed-note hidden">Sign in to see member posts, like and comment. <a href="./account.html" style="color:var(--green);font-weight:750">Sign in</a></div>
  <form id="feed-post-form" class="composer" aria-label="Create a new Adventure post">
   <strong>Create a post · Share with the community</strong>
@@ -467,9 +485,57 @@ async function loadFeedExtras(){
   ...studioTracks.map(t=>({kind:'studio_music',created_at:t.created_at,html:'<article class="post-card"><div class="post-head"><strong>🎙️ '+escapeHtml(t.artist_name)+'</strong><small class="post-time">Adventure Studio · '+escapeHtml(t.genre)+'</small></div><h3 style="margin:10px 0 5px">'+escapeHtml(t.track_title)+'</h3>'+(t.description?'<p class="post-body">'+escapeHtml(t.description)+'</p>':'')+'<audio controls preload="none" style="width:100%;margin:10px 0" src="'+escapeHtml(studioUrls.get(t.storage_path)||'')+'"></audio><div class="post-time">Approved creator music</div></article>'}))
  ];
 }
+
+let activeStories=[];
+async function loadAdventureStories(){
+ const host=document.querySelector('#story-list');if(!host)return;
+ const {data:{session}}=await supabase.auth.getSession();
+ if(!session?.user){host.innerHTML='<span class="story-loading">Sign in to see and share stories.</span>';return;}
+ const {data,error}=await supabase.from('story_posts').select('id,author_id,media_type,media_path,caption,created_at,expires_at').gt('expires_at',new Date().toISOString()).order('created_at',{ascending:false}).limit(60);
+ if(error){host.innerHTML='<span class="story-loading">Stories are temporarily unavailable.</span>';console.error('Stories load failed',error);return;}
+ const rows=data||[];
+ if(!rows.length){host.innerHTML='<span class="story-loading">No stories yet. Be the first to share a photo or video.</span>';activeStories=[];return;}
+ const [signed,people]=await Promise.all([
+  supabase.storage.from('adventure-post-media').createSignedUrls(rows.map(x=>x.media_path),900),
+  supabase.from('profiles').select('id,display_name,username').in('id',[...new Set(rows.map(x=>x.author_id))])
+ ]);
+ const urls=new Map((signed.data||[]).map(x=>[x.path,x.signedUrl]));
+ const names=new Map((people.data||[]).map(x=>[x.id,x.display_name||x.username||'Adventure member']));
+ activeStories=rows.map(x=>({...x,media_url:urls.get(x.media_path)||'',author_name:names.get(x.author_id)||'Adventure member'})).filter(x=>x.media_url);
+ host.innerHTML=activeStories.map((x,i)=>'<button type="button" class="story-tile" data-open-story="'+escapeHtml(x.id)+'"><span class="story-thumb">'+(x.media_type==='video'?'<span class="story-plus">▶</span>':'<img loading="lazy" src="'+escapeHtml(x.media_url)+'" alt="">')+'</span><span class="story-name">'+escapeHtml(x.author_name)+'</span></button>').join('')||'<span class="story-loading">No active stories yet.</span>';
+}
+async function publishAdventureStory(file){
+ const status=document.querySelector('#story-upload-status'),input=document.querySelector('#story-file-input');
+ if(!file)return;
+ const {data:{session}}=await supabase.auth.getSession();if(!session?.user){location.href='./account.html';return;}
+ const video=file.type.startsWith('video/'),limit=video?25*1024*1024:8*1024*1024;
+ if(!(video||file.type.startsWith('image/'))){status.textContent='Choose a photo or video file.';return;}
+ if(file.size>limit){status.textContent=video?'Videos must be 25 MB or smaller.':'Photos must be 8 MB or smaller.';return;}
+ if(video){const duration=await new Promise(resolve=>{const v=document.createElement('video');v.preload='metadata';v.onloadedmetadata=()=>{URL.revokeObjectURL(v.src);resolve(v.duration)};v.onerror=()=>resolve(0);v.src=URL.createObjectURL(file);});if(!duration||duration>60){status.textContent='Videos must be 60 seconds or shorter.';return;}}
+ const id=globalThis.crypto?.randomUUID?.()||'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)});
+ const ext=(file.name.split('.').pop()|| (video?'mp4':'jpg')).toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,8)|| (video?'mp4':'jpg');
+ const path=session.user.id+'/stories/'+id+'/media.'+ext;
+ status.textContent='Publishing your story…';
+ const {error:rowError}=await supabase.from('story_posts').insert({id,author_id:session.user.id,media_type:video?'video':'image',media_path:path,media_mime:file.type,media_size_bytes:file.size,caption:document.querySelector('#story-caption-input').value.trim()});
+ if(rowError){status.textContent='Could not save story: '+rowError.message;return;}
+ const {error:uploadError}=await supabase.storage.from('adventure-post-media').upload(path,file,{contentType:file.type,upsert:false});
+ if(uploadError){await supabase.from('story_posts').delete().eq('id',id);status.textContent='Upload failed: '+uploadError.message;return;}
+ input.value='';document.querySelector('#story-caption-input').value='';status.textContent='Your story is live for 24 hours.';await loadAdventureStories();showToast('Your story has been shared.');
+}
+function openAdventureStory(id){
+ const story=activeStories.find(x=>x.id===id);if(!story)return;
+ const viewer=document.querySelector('#story-viewer'),content=document.querySelector('#story-viewer-content');
+ content.innerHTML='<div class="story-viewer-card"><div class="story-viewer-meta">'+escapeHtml(story.author_name)+' · '+escapeHtml(new Date(story.created_at).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}))+'</div>'+(story.media_type==='video'?'<video controls autoplay playsinline src="'+escapeHtml(story.media_url)+'"></video>':'<img src="'+escapeHtml(story.media_url)+'" alt="Adventure story">')+(story.caption?'<div class="story-viewer-caption">'+escapeHtml(story.caption)+'</div>':'')+'</div>';
+ viewer.classList.remove('hidden');document.body.style.overflow='hidden';
+}
+function closeAdventureStory(){document.querySelector('#story-viewer').classList.add('hidden');document.querySelector('#story-viewer-content').innerHTML='';document.body.style.overflow='';}
+document.querySelector('#story-file-input').addEventListener('change',e=>publishAdventureStory(e.target.files?.[0]));
+document.querySelector('#story-list').addEventListener('click',e=>{const b=e.target.closest('[data-open-story]');if(b)openAdventureStory(b.dataset.openStory);});
+document.querySelector('#story-viewer-close').addEventListener('click',closeAdventureStory);
+document.querySelector('#story-viewer').addEventListener('click',e=>{if(e.target.id==='story-viewer')closeAdventureStory();});
 async function loadFeed(){
  const guest=document.querySelector('#feed-guest'),composer=document.querySelector('#feed-post-form'),host=document.querySelector('#feed-list');
- const {data:{session}}=await supabase.auth.getSession();currentUser=session?.user||null;feedCanInteract=false;
+ const {data:{session}}=await supabase.auth.getSession();currentUser=session?.user||null;feedCanInteract=false;await loadAdventureStories();
  guest.classList.toggle('hidden',!!currentUser);composer.classList.toggle('hidden',!currentUser);
  if(!currentUser){document.querySelector('#feed-message').classList.add('hidden');await loadFeedExtras();renderFeed();return;}
  const [eligibility,followResult]=await Promise.all([supabase.rpc('member_can_interact'),supabase.from('follows').select('followed_id').eq('follower_id',currentUser.id)]);feedCanInteract=!!eligibility.data&&!eligibility.error;if(!followResult.error)following=new Set((followResult.data||[]).map(x=>x.followed_id));
