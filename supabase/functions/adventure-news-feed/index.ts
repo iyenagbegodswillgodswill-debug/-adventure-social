@@ -47,15 +47,18 @@ function validMedia(value: string) {
 }
 function imageOf(block: string) {
   const candidates: string[] = [];
-  for (const match of block.matchAll(/<(?:media:content|media:thumbnail|enclosure)[^>]*>/gi)) {
-    const t = match[0], type = attr(t, "type").toLowerCase(), medium = attr(t, "medium").toLowerCase();
+  for (const match of block.matchAll(/<(media:content|media:thumbnail|enclosure)[^>]*>/gi)) {
+    const t = match[0], kind = match[1].toLowerCase();
+    const type = attr(t, "type").toLowerCase(), medium = attr(t, "medium").toLowerCase();
     const url = attr(t, "url") || attr(t, "href");
-    if ((type.startsWith("image/") || medium === "image" || /\.(jpe?g|png|webp|gif)(?:[?#]|$)/i.test(url)) && url) candidates.push(url);
+    // RSS media:thumbnail is an image by definition, even when its URL has no file extension.
+    // Some publishers also omit MIME type and medium on image media:content entries.
+    if (url && (kind === "media:thumbnail" || type.startsWith("image/") || medium === "image" || /\.(jpe?g|png|webp|gif|avif)(?:[?#]|$)/i.test(url))) candidates.push(url);
   }
   const html = tag(block, "content:encoded") || tag(block, "description") || tag(block, "summary") || "";
   for (const match of html.matchAll(/<img\b[^>]*>/gi)) {
     const t = match[0];
-    candidates.push(attr(t, "src") || attr(t, "data-src") || attr(t, "data-original"));
+    candidates.push(attr(t, "src") || attr(t, "data-src") || attr(t, "data-original") || attr(t, "data-lazy-src") || attr(t, "data-srcset") || attr(t, "srcset").split(",")[0].trim().split(/\s+/)[0]);
   }
   for (const candidate of candidates) {
     const url = validMedia(candidate);
@@ -108,7 +111,7 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "GET") return new Response(JSON.stringify({ error: "Method not allowed" }), { status: 405, headers: cors });
   const now = Date.now();
-  if (cached && now - cached.at < 5 * 60 * 1000) {
+  if (cached && now - cached.at < 60 * 1000) {
     return new Response(JSON.stringify({ items: cached.items, cached: true }), {
       headers: { ...cors, "Cache-Control": "public, max-age=120, s-maxage=300" }
     });
