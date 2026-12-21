@@ -167,7 +167,8 @@ main{color:var(--ink)}.intro p,.heading small,.feed-topline span,.post-author sm
 .story-create-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.story-create-controls input[type=text]{min-width:180px;flex:1;padding:8px 10px;border:1px solid var(--line);border-radius:999px;background:transparent;color:inherit;font-size:12px}.story-create-controls #story-upload-status{font-size:11px;color:var(--muted,#888);flex-basis:100%}
 .story-viewer{position:fixed;inset:0;z-index:9999;background:#08090cf5;display:grid;place-items:center;padding:18px}.story-viewer.hidden{display:none}.story-viewer-close{position:absolute;right:20px;top:14px;border:0;background:#ffffff20;color:white;border-radius:50%;width:42px;height:42px;font-size:28px;z-index:2}.story-viewer-card{width:min(100%,430px);height:min(82vh,760px);display:flex;flex-direction:column;justify-content:center;align-items:center;position:relative}.story-viewer-card img,.story-viewer-card video{width:100%;height:100%;object-fit:contain;border-radius:14px}.story-viewer-caption{position:absolute;bottom:12px;left:12px;right:12px;color:white;background:#0009;padding:10px;border-radius:10px;font-size:14px}.story-viewer-meta{color:#fff;font-size:12px;margin:0 0 8px;align-self:flex-start}
 @media(max-width:480px){.story-strip{padding:10px;border-radius:13px}.story-strip-head span{font-size:9px}.story-create-controls input[type=text]{flex-basis:100%}}
-</style><link rel="stylesheet" href="./adventure-theme.css"><script defer src="./adventure-theme.js"></script><script defer src="./adventure-language.js"></script><script type="application/ld+json">
+
+.story-editor{position:fixed;inset:0;z-index:10000;background:#070b10f5;display:grid;place-items:center;padding:12px;overflow:auto}.story-editor.hidden{display:none}.story-editor-panel{width:min(100%,480px);max-height:96dvh;overflow:auto;background:#101923;color:#fff;border:1px solid #ffffff22;border-radius:18px;padding:12px}.story-editor-head{display:flex;align-items:center;justify-content:space-between;padding:3px 2px 10px}.story-editor-head button{border:0;border-radius:50%;width:36px;height:36px;background:#ffffff20;color:#fff;font-size:24px}.story-editor-stage{height:min(52dvh,520px);min-height:260px;position:relative;display:grid;place-items:center;overflow:hidden;border-radius:12px;background:#05080d}.story-editor-stage img,.story-editor-stage video{width:100%;height:100%;object-fit:contain}.story-editor-stage video{display:none}.story-editor-stage #story-draw-layer{position:absolute;inset:0;width:100%;height:100%;touch-action:none;pointer-events:none}.story-editor-stage #story-editor-text-preview{position:absolute;left:7%;right:7%;top:44%;text-align:center;color:#fff;font-size:clamp(22px,5vw,38px);font-weight:900;text-shadow:0 2px 8px #000;overflow-wrap:anywhere;pointer-events:none}.story-editor-tools{display:grid;gap:9px;margin-top:12px}.story-editor-tools input{width:100%;padding:11px;border:1px solid #ffffff30;border-radius:10px;background:#ffffff12;color:#fff;font:inherit}.story-editor-tools input::placeholder{color:#b8c1cb}.story-tool-row{display:flex;gap:6px;flex-wrap:wrap}.story-tool-row button{border:1px solid #ffffff30;background:#ffffff12;color:#fff;border-radius:9px;padding:7px 10px;font-size:12px}.story-tool-row button.selected{outline:2px solid #f2b84b}.story-editor-hint{margin:0;color:#c1ccd6;font-size:11px}.story-publish-button{border:0;border-radius:11px;background:#f2b84b;color:#18202a;font-weight:850;padding:12px}.</style><link rel="stylesheet" href="./adventure-theme.css"><script defer src="./adventure-theme.js"></script><script defer src="./adventure-language.js"></script><script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@graph": [
@@ -217,6 +218,20 @@ main{color:var(--ink)}.intro p,.heading small,.feed-topline span,.post-author sm
   <div class="story-create-controls"><label class="story-add-button" for="story-file-input">＋ Add to your story</label><input id="story-file-input" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime" hidden><input id="story-caption-input" type="text" maxlength="300" placeholder="Add a story caption (optional)" aria-label="Story caption"><span id="story-upload-status" role="status"></span></div>
  </section>
  <div id="story-viewer" class="story-viewer hidden" role="dialog" aria-modal="true" aria-label="View Adventure story"><button type="button" id="story-viewer-close" class="story-viewer-close" aria-label="Close story">×</button><div id="story-viewer-content"></div></div>
+ <section id="story-editor" class="story-editor hidden" role="dialog" aria-modal="true" aria-label="Create your story">
+  <div class="story-editor-panel">
+   <div class="story-editor-head"><strong>Create your story</strong><button type="button" id="story-editor-close" aria-label="Close editor">×</button></div>
+   <div id="story-editor-stage" class="story-editor-stage"><img id="story-editor-image" alt="Story preview"><video id="story-editor-video" playsinline controls></video><canvas id="story-draw-layer" aria-label="Draw on your story"></canvas><div id="story-editor-text-preview"></div></div>
+   <div class="story-editor-tools">
+    <input id="story-editor-text" type="text" maxlength="120" placeholder="Add text to your photo…">
+    <div class="story-tool-row"><button type="button" data-story-color="#ffffff">White</button><button type="button" data-story-color="#ffd166">Gold</button><button type="button" data-story-color="#ff6b6b">Coral</button><button type="button" data-story-color="#8ee3ef">Blue</button><button type="button" id="story-draw-toggle">✎ Draw</button><button type="button" id="story-undo">Undo</button></div>
+    <div class="story-tool-row"><button type="button" data-story-sticker="❤️">❤️</button><button type="button" data-story-sticker="🔥">🔥</button><button type="button" data-story-sticker="✨">✨</button><button type="button" data-story-sticker="😂">😂</button><button type="button" data-story-sticker="🌍">🌍</button><button type="button" data-story-sticker="🎉">🎉</button></div>
+    <input id="story-editor-caption" type="text" maxlength="300" placeholder="Write a caption (optional)">
+    <p class="story-editor-hint" id="story-editor-hint">Add text, stickers or draw. Your edits are saved into the photo.</p>
+    <button type="button" id="story-publish-button" class="story-publish-button">Share story</button>
+   </div>
+  </div>
+ </section>
 
  <div id="feed-guest" class="feed-note hidden">Sign in to see member posts, like and comment. <a href="./account.html" style="color:var(--green);font-weight:750">Sign in</a></div>
  <form id="feed-post-form" class="composer" aria-label="Create a new Adventure post">
@@ -504,6 +519,23 @@ async function loadAdventureStories(){
  activeStories=rows.map(x=>({...x,media_url:urls.get(x.media_path)||'',author_name:names.get(x.author_id)||'Adventure member'})).filter(x=>x.media_url);
  host.innerHTML=activeStories.map((x,i)=>'<button type="button" class="story-tile" data-open-story="'+escapeHtml(x.id)+'"><span class="story-thumb">'+(x.media_type==='video'?'<span class="story-plus">▶</span>':'<img loading="lazy" src="'+escapeHtml(x.media_url)+'" alt="">')+'</span><span class="story-name">'+escapeHtml(x.author_name)+'</span></button>').join('')||'<span class="story-loading">No active stories yet.</span>';
 }
+
+let selectedStoryFile=null,storyTextColor='#ffffff',storySticker='',storyDrawing=false,storyDrawPaths=[],storyCurrentPath=[];
+function openStoryEditor(file){
+ selectedStoryFile=file;storyTextColor='#ffffff';storySticker='';storyDrawing=false;storyDrawPaths=[];storyCurrentPath=[];
+ const editor=document.querySelector('#story-editor'),image=document.querySelector('#story-editor-image'),video=document.querySelector('#story-editor-video'),canvas=document.querySelector('#story-draw-layer');
+ document.querySelector('#story-editor-text').value='';document.querySelector('#story-editor-caption').value=document.querySelector('#story-caption-input').value||'';
+ document.querySelector('#story-editor-text-preview').textContent='';document.querySelector('#story-editor-text-preview').style.color=storyTextColor;
+ document.querySelector('#story-editor-hint').textContent=file.type.startsWith('video/')?'Video stories support a caption. Photo text and drawing tools are available for images.':'Add text, stickers or draw. Your edits are saved into the photo.';
+ if(file.type.startsWith('video/')){image.style.display='none';video.style.display='block';video.src=URL.createObjectURL(file);canvas.style.display='none';}
+ else{video.pause();video.removeAttribute('src');video.style.display='none';image.style.display='block';canvas.style.display='block';image.onload=()=>{canvas.width=image.naturalWidth;canvas.height=image.naturalHeight;canvas.style.width='100%';canvas.style.height='100%';drawStoryLayer();};image.src=URL.createObjectURL(file);}
+ editor.classList.remove('hidden');document.body.style.overflow='hidden';
+}
+function drawStoryLayer(){
+ const c=document.querySelector('#story-draw-layer'),ctx=c.getContext('2d');if(!c.width||!c.height)return;ctx.clearRect(0,0,c.width,c.height);ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle=storyTextColor;ctx.lineWidth=Math.max(5,c.width/150);
+ [...storyDrawPaths,...(storyCurrentPath.length?[storyCurrentPath]:[])].forEach(path=>{if(path.length<2)return;ctx.beginPath();path.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke();});
+}
+function closeStoryEditor(){const e=document.querySelector('#story-editor'),v=document.querySelector('#story-editor-video'),img=document.querySelector('#story-editor-image');v.pause();if(v.src)URL.revokeObjectURL(v.src);if(img.src)URL.revokeObjectURL(img.src);e.classList.add('hidden');document.body.style.overflow='';selectedStoryFile=null;}
 async function publishAdventureStory(file){
  const status=document.querySelector('#story-upload-status'),input=document.querySelector('#story-file-input');
  if(!file)return;
@@ -512,15 +544,24 @@ async function publishAdventureStory(file){
  if(!(video||file.type.startsWith('image/'))){status.textContent='Choose a photo or video file.';return;}
  if(file.size>limit){status.textContent=video?'Videos must be 25 MB or smaller.':'Photos must be 8 MB or smaller.';return;}
  if(video){const duration=await new Promise(resolve=>{const v=document.createElement('video');v.preload='metadata';v.onloadedmetadata=()=>{URL.revokeObjectURL(v.src);resolve(v.duration)};v.onerror=()=>resolve(0);v.src=URL.createObjectURL(file);});if(!duration||duration>60){status.textContent='Videos must be 60 seconds or shorter.';return;}}
+ let uploadFile=file;
+ if(!video){
+  const img=document.querySelector('#story-editor-image'),canvas=document.createElement('canvas');canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0);
+  const draw=document.querySelector('#story-draw-layer');if(draw.width&&draw.height)ctx.drawImage(draw,0,0,canvas.width,canvas.height);
+  const overlay=document.querySelector('#story-editor-text').value.trim();
+  if(storySticker){ctx.font='bold '+Math.round(canvas.width*.12)+'px system-ui';ctx.textAlign='center';ctx.fillText(storySticker,canvas.width/2,canvas.height*.27);}
+  if(overlay){const size=Math.round(canvas.width*.075);ctx.font='900 '+size+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=Math.max(3,size*.12);ctx.strokeStyle='#000b';ctx.fillStyle=storyTextColor;const words=overlay.split(/\\s+/),lines=[];let line='';words.forEach(w=>{const test=line?line+' '+w:w;if(ctx.measureText(test).width>canvas.width*.86&&line){lines.push(line);line=w;}else line=test;});if(line)lines.push(line);const y=canvas.height*.53-(lines.length-1)*size*.62;lines.forEach((l,i)=>{ctx.strokeText(l,canvas.width/2,y+i*size*1.24);ctx.fillText(l,canvas.width/2,y+i*size*1.24);});}
+  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.9));if(!blob){status.textContent='Could not prepare your edited photo.';return;}uploadFile=new File([blob],'adventure-story.jpg',{type:'image/jpeg'});
+ }
  const id=globalThis.crypto?.randomUUID?.()||'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)});
- const ext=(file.name.split('.').pop()|| (video?'mp4':'jpg')).toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,8)|| (video?'mp4':'jpg');
- const path=session.user.id+'/stories/'+id+'/media.'+ext;
- status.textContent='Publishing your story…';
- const {error:rowError}=await supabase.from('story_posts').insert({id,author_id:session.user.id,media_type:video?'video':'image',media_path:path,media_mime:file.type,media_size_bytes:file.size,caption:document.querySelector('#story-caption-input').value.trim()});
- if(rowError){status.textContent='Could not save story: '+rowError.message;return;}
- const {error:uploadError}=await supabase.storage.from('adventure-post-media').upload(path,file,{contentType:file.type,upsert:false});
- if(uploadError){await supabase.from('story_posts').delete().eq('id',id);status.textContent='Upload failed: '+uploadError.message;return;}
- input.value='';document.querySelector('#story-caption-input').value='';status.textContent='Your story is live for 24 hours.';await loadAdventureStories();showToast('Your story has been shared.');
+ const ext=video?(file.type==='video/quicktime'?'mov':file.type.includes('mp4')?'mp4':'webm'):'jpg';
+ const path=session.user.id+'/stories/'+id+'/media.'+ext,caption=document.querySelector('#story-editor-caption').value.trim();
+ const button=document.querySelector('#story-publish-button');button.disabled=true;button.textContent='Sharing…';status.textContent='Publishing your story…';
+ const {error:rowError}=await supabase.from('story_posts').insert({id,author_id:session.user.id,media_type:video?'video':'image',media_path:path,media_mime:uploadFile.type,media_size_bytes:uploadFile.size,caption});
+ if(rowError){status.textContent='Could not save story: '+rowError.message;button.disabled=false;button.textContent='Share story';return;}
+ const {error:uploadError}=await supabase.storage.from('adventure-post-media').upload(path,uploadFile,{contentType:uploadFile.type,upsert:false});
+ if(uploadError){await supabase.from('story_posts').delete().eq('id',id);status.textContent='Upload failed: '+uploadError.message;button.disabled=false;button.textContent='Share story';return;}
+ input.value='';document.querySelector('#story-caption-input').value='';status.textContent='Your story is live for 24 hours.';button.disabled=false;button.textContent='Share story';closeStoryEditor();await loadAdventureStories();showToast('Your story has been shared.');
 }
 function openAdventureStory(id){
  const story=activeStories.find(x=>x.id===id);if(!story)return;
@@ -529,7 +570,17 @@ function openAdventureStory(id){
  viewer.classList.remove('hidden');document.body.style.overflow='hidden';
 }
 function closeAdventureStory(){document.querySelector('#story-viewer').classList.add('hidden');document.querySelector('#story-viewer-content').innerHTML='';document.body.style.overflow='';}
-document.querySelector('#story-file-input').addEventListener('change',e=>publishAdventureStory(e.target.files?.[0]));
+document.querySelector('#story-file-input').addEventListener('change',e=>{const file=e.target.files?.[0];if(file)openStoryEditor(file);});
+document.querySelector('#story-editor-close').addEventListener('click',closeStoryEditor);
+document.querySelector('#story-editor-text').addEventListener('input',e=>{const p=document.querySelector('#story-editor-text-preview');p.textContent=e.target.value;p.style.color=storyTextColor;});
+document.querySelectorAll('[data-story-color]').forEach(b=>b.addEventListener('click',()=>{storyTextColor=b.dataset.storyColor;document.querySelector('#story-editor-text-preview').style.color=storyTextColor;document.querySelectorAll('[data-story-color]').forEach(x=>x.classList.toggle('selected',x===b));}));
+document.querySelectorAll('[data-story-sticker]').forEach(b=>b.addEventListener('click',()=>{storySticker=b.dataset.storySticker;document.querySelectorAll('[data-story-sticker]').forEach(x=>x.classList.toggle('selected',x===b));}));
+document.querySelector('#story-draw-toggle').addEventListener('click',e=>{storyDrawing=!storyDrawing;const c=document.querySelector('#story-draw-layer');c.style.pointerEvents=storyDrawing?'auto':'none';e.currentTarget.classList.toggle('selected',storyDrawing);document.querySelector('#story-editor-hint').textContent=storyDrawing?'Draw with your finger or mouse on the photo.':'Drawing is off.';});
+document.querySelector('#story-undo').addEventListener('click',()=>{storyDrawPaths.pop();drawStoryLayer();});
+document.querySelector('#story-draw-layer').addEventListener('pointerdown',e=>{if(!storyDrawing)return;const c=e.currentTarget,r=c.getBoundingClientRect();storyCurrentPath=[{x:(e.clientX-r.left)*c.width/r.width,y:(e.clientY-r.top)*c.height/r.height}];c.setPointerCapture(e.pointerId);});
+document.querySelector('#story-draw-layer').addEventListener('pointermove',e=>{if(!storyDrawing||!storyCurrentPath.length)return;const c=e.currentTarget,r=c.getBoundingClientRect();storyCurrentPath.push({x:(e.clientX-r.left)*c.width/r.width,y:(e.clientY-r.top)*c.height/r.height});drawStoryLayer();});
+document.querySelector('#story-draw-layer').addEventListener('pointerup',()=>{if(storyCurrentPath.length){storyDrawPaths.push(storyCurrentPath);storyCurrentPath=[];drawStoryLayer();}});
+document.querySelector('#story-publish-button').addEventListener('click',()=>publishAdventureStory(selectedStoryFile));
 document.querySelector('#story-list').addEventListener('click',e=>{const b=e.target.closest('[data-open-story]');if(b)openAdventureStory(b.dataset.openStory);});
 document.querySelector('#story-viewer-close').addEventListener('click',closeAdventureStory);
 document.querySelector('#story-viewer').addEventListener('click',e=>{if(e.target.id==='story-viewer')closeAdventureStory();});
