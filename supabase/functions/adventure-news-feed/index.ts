@@ -86,7 +86,7 @@ async function articleImageOf(articleUrl: string) {
     });
     if (!response.ok) return null;
     const html = (await response.text()).slice(0, 1500000);
-    for (const match of html.matchAll(/<meta\\b[^>]*>/gi)) {
+    for (const match of html.matchAll(/<meta\b[^>]*>/gi)) {
       const meta = match[0];
       const key = (attr(meta, "property") || attr(meta, "name") || "").toLowerCase();
       if (key === "og:image" || key === "og:image:secure_url" || key === "twitter:image" || key === "twitter:image:src") {
