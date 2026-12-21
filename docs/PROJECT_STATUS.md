@@ -714,3 +714,11 @@ Latest service-worker cache commit: `ee8ff70318f35328da1458cffe8cd14d778dd785`.
 - [x] Verified Art House inline JavaScript syntax after the change.
 - [x] Bumped app-shell cache to `adventure-preview-v36` and added Art House to the app shell.
 - [ ] Must still be end-to-end tested in a live signed-in browser; code saved and syntax-checked does not prove a real PNG upload or Pages deployment.
+
+
+## Marketplace product experience — 2026-12-21
+- [x] Main Feed marketplace cards now display signed product photos, title, price, description, seller attribution and direct product links.
+- [x] Marketplace listing detail cards show full product information, seller profile link and available seller contact options.
+- [x] Added RLS-protected marketplace product likes and comments; the same listing interaction data is used in Feed and Marketplace.
+- [x] Database migration saved as `supabase/migrations/20261221000000_marketplace_likes_comments.sql` and applied to the Adventure Supabase project.
+- [ ] Complete live authenticated browser tests for owner, ordinary member and signed-out visitor, including image visibility, seller profile access, likes and comments.
