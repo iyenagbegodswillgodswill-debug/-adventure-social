@@ -79,7 +79,10 @@ The Feed is text-only. Private voice messaging and one-to-one audio/video callin
 - [x] Create owner-reviewed business profile foundation.
 - [x] Create owner-reviewed public community and event submission foundations.
 - [x] Create Marketplace, News discovery and Explore Africa pages; connect main navigation.
-- [ ] Add secure listing photos, product detail views, favourites and seller contact workflow.
+- [x] Add secure listing photos, product detail views, favourites and seller contact workflow.
+- [x] Show approved product photos and seller attribution directly in the unified main Feed.
+- [x] Link Feed product cards to the matching Marketplace listing and seller profile.
+- [x] Add shared Marketplace product likes and comments across the Feed and Marketplace, protected by RLS.
 - [ ] Add community member join/leave, private groups, community posts and group moderation.
 - [ ] Add event RSVP, organiser contact, event reporting and calendar integration.
 - [ ] Add verified business profile workflow, business insights and sponsored placements only after audience and disclosure controls exist.
