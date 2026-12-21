@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#09090b">
+<title>Worldwide Music | Adventure</title>
+<meta name="description" content="Discover recent music releases from artists around the world on Adventure.">
+<style>
+:root{color-scheme:dark;--bg:#101012;--surface:#1a1a1f;--line:#35353c;--text:#f5f5f6;--muted:#a6a6ad;--accent:#ef3340}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,sans-serif;padding-bottom:35px}
+header{padding:18px max(16px,calc((100vw - 1100px)/2));background:#080809;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:14px;position:sticky;top:0;z-index:5}
+.brand{font-weight:850;font-size:23px;letter-spacing:-.7px;color:#fff;text-decoration:none}.brand span{color:var(--accent)}
+header a.back{color:#ddd;text-decoration:none;font-size:13px}
+main{max-width:1100px;margin:auto;padding:26px 18px}
+.hero{border:1px solid #3a2428;border-radius:20px;padding:24px;background:radial-gradient(circle at 85% 10%,#54202a 0,transparent 42%),linear-gradient(120deg,#1c1c22,#151519)}
+.kicker{color:#ff8b93;font-size:11px;letter-spacing:1.5px;font-weight:850;text-transform:uppercase}
+h1{font-size:clamp(28px,5vw,42px);letter-spacing:-1.5px;margin:7px 0}.hero p{color:#d2d2d7;margin:0;max-width:680px}
+.toolbar{display:flex;flex-wrap:wrap;gap:9px;margin:20px 0 14px}
+input,select{background:#202025;color:#fff;border:1px solid #44444c;border-radius:11px;padding:11px 13px;font:inherit;min-height:43px}
+input{flex:1;min-width:190px}select{min-width:140px}
+.tabs{display:flex;gap:8px;margin:18px 0}.tab{border:1px solid var(--line);border-radius:30px;background:#202025;color:#ddd;padding:9px 15px;font-weight:750}.tab.active{background:var(--accent);border-color:var(--accent);color:#111}
+.meta{display:flex;justify-content:space-between;gap:12px;color:var(--muted);font-size:12px;margin:12px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:14px}
+.card{min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:15px;overflow:hidden;display:flex;flex-direction:column}
+.cover{width:100%;aspect-ratio:1;object-fit:cover;background:linear-gradient(135deg,#292930,#501d27)}
+.details{padding:12px;display:flex;flex-direction:column;gap:6px;flex:1}
+.title{font-weight:800;font-size:14px;line-height:1.3}.artist{color:#c1c1c8;font-size:12px}.small{font-size:11px;color:var(--muted)}
+.actions{display:flex;gap:7px;margin-top:auto;padding-top:8px}.actions a,.actions button{flex:1;text-align:center;border-radius:9px;padding:9px 6px;text-decoration:none;font-size:11px;font-weight:800;border:1px solid #484850;background:#24242a;color:#fff}
+.actions a.listen{background:var(--accent);border-color:var(--accent);color:#101012}.actions button.saved{color:#ff9299;border-color:#7e3c44}
+.empty{padding:28px;border:1px dashed #4a4a52;border-radius:14px;color:var(--muted);text-align:center;grid-column:1/-1}
+.note{font-size:11px;color:var(--muted);margin-top:22px;line-height:1.6}
+.toast{position:fixed;bottom:18px;left:50%;transform:translate(-50%,20px);opacity:0;background:#f5f5f6;color:#111;padding:11px 16px;border-radius:12px;z-index:10;transition:.2s;max-width:90vw;text-align:center}.toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:500px){main{padding:18px 13px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.details{padding:9px}.actions{flex-direction:column}.actions a,.actions button{width:100%}.hero{padding:19px}}
+</style>
+</head>
+<body>
+<header><a class="brand" href="./index.html">Adven<span>ture</span></a><a class="back" href="./index.html">← Back to Adventure</a></header>
+<main>
+<section class="hero"><div class="kicker">One world. Many sounds.</div><h1>Discover new music worldwide.</h1><p>Explore recently catalogued releases from artists around the world. Save releases to your Adventure collection and open official listening options.</p></section>
+<div class="tabs"><button class="tab active" data-tab="discover">Discover</button><button class="tab" data-tab="saved">My Adventure music</button></div>
+<div id="discover-tools" class="toolbar"><input id="search" type="search" placeholder="Search songs, albums or artists…" aria-label="Search music"><select id="country"><option value="all">All countries</option></select><select id="type"><option value="all">All release types</option><option value="Album">Albums</option><option value="Single">Singles</option><option value="EP">EPs</option></select></div>
+<div class="meta"><span id="status">Finding recent worldwide releases…</span><button id="refresh" class="tab" type="button">↻ Refresh</button></div>
+<section id="music-grid" class="grid" aria-live="polite"><div class="empty">Loading worldwide music…</div></section>
+<p class="note">Release metadata is supplied by MusicBrainz and may not include every new release or territory. “Listen” opens an Apple Music search so availability can be checked in your region. Saving a release adds its details to your personal Adventure collection; it does not copy or host copyrighted audio. MusicBrainz data is subject to its <a href="https://musicbrainz.org/doc/MusicBrainz_API" target="_blank" rel="noopener" style="color:#ff9299">API terms</a>.</p>
+</main>
+<div id="toast" class="toast" role="status"></div>
+<script type="module">
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.57.0';
+const supabase=createClient('https://fhjhbkbyglchiiunwohy.supabase.co','sb_publishable_hAnq_0mwuXZowP77K-xluA_yHRhlyhq',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+const endpoint='https://fhjhbkbyglchiiunwohy.supabase.co/functions/v1/adventure-music-discovery?days=21';
+let releases=[],savedIds=new Set(),activeTab='discover',user=null;
+const $=id=>document.getElementById(id);
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function toast(msg){$('toast').textContent=msg;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),2600);}
+function countryName(code){if(!code)return 'Worldwide';try{return new Intl.DisplayNames(['en'],{type:'region'}).of(code)}catch{return code}}
+function appleSearch(r){return 'https://music.apple.com/search?term='+encodeURIComponent(r.title+' '+r.artist)}
+function render(){
+ const query=$('search').value.trim().toLowerCase(),country=$('country').value,type=$('type').value;
+ let rows=activeTab==='saved'?releases.filter(r=>savedIds.has(r.id)):releases;
+ rows=rows.filter(r=>(!query||(r.title+' '+r.artist).toLowerCase().includes(query))&&(country==='all'||r.country===country)&&(type==='all'||r.type===type));
+ $('music-grid').innerHTML=rows.map(r=>'<article class="card"><img class="cover" loading="lazy" src="'+esc(r.artworkUrl||'')+'" alt="Cover art for '+esc(r.title)+'" onerror="this.style.visibility=\'hidden\';this.parentElement.style.background=\'linear-gradient(135deg,#292930,#501d27)\'"><div class="details"><div class="title">'+esc(r.title)+'</div><div class="artist">'+esc(r.artist)+'</div><div class="small">'+esc(r.date||'Release date unavailable')+' · '+esc(countryName(r.country))+' · '+esc(r.type||'Release')+'</div><div class="actions"><a class="listen" href="'+esc(appleSearch(r))+'" target="_blank" rel="noopener">Listen ↗</a><button class="'+(savedIds.has(r.id)?'saved':'')+'" data-save="'+esc(r.id)+'">'+(savedIds.has(r.id)?'✓ Added':'＋ Add to Adventure')+'</button></div></div></article>').join('')||'<div class="empty">'+(activeTab==='saved'?'Your saved music will appear here.':'No releases match these filters right now.')+'</div>';
+ $('status').textContent=activeTab==='saved'?rows.length+' saved releases':rows.length+' recent releases · worldwide';
+ document.querySelectorAll('[data-save]').forEach(b=>b.addEventListener('click',()=>saveRelease(b.dataset.save)));
+}
+async function loadReleases(){
+ $('status').textContent='Updating worldwide releases…';$('music-grid').innerHTML='<div class="empty">Loading new releases from the global catalogue…</div>';
+ try{
+  const response=await fetch(endpoint,{cache:'no-store'});if(!response.ok)throw new Error('Catalogue request failed');
+  const data=await response.json();releases=data.releases||[];
+  const countries=[...new Set(releases.map(r=>r.country).filter(Boolean))].sort();
+  $('country').innerHTML='<option value="all">All countries</option>'+countries.map(c=>'<option value="'+esc(c)+'">'+esc(countryName(c))+'</option>').join('');
+  $('status').textContent='Updated '+new Date().toLocaleTimeString()+' · '+releases.length+' catalogue entries';
+  render();
+ }catch(e){$('status').textContent='Music catalogue could not be reached';$('music-grid').innerHTML='<div class="empty">We could not load worldwide releases just now. Please try Refresh in a moment.</div>';}
+}
+async function loadSaved(){
+ if(!user){toast('Sign in to save music to your Adventure account.');return;}
+ const {data,error}=await supabase.from('saved_music_releases').select('musicbrainz_release_id').eq('user_id',user.id);
+ if(error){toast('Could not load your saved music.');return;}
+ savedIds=new Set((data||[]).map(x=>x.musicbrainz_release_id));
+}
+async function saveRelease(id){
+ if(!user){toast('Please sign in to add music to Adventure.');return;}
+ const r=releases.find(x=>x.id===id);if(!r)return;
+ if(savedIds.has(id)){
+  const {error}=await supabase.from('saved_music_releases').delete().eq('user_id',user.id).eq('musicbrainz_release_id',id);
+  if(error){toast('Could not remove this release.');return;}savedIds.delete(id);toast('Removed from your Adventure music.');
+ }else{
+  const {error}=await supabase.from('saved_music_releases').insert({user_id:user.id,musicbrainz_release_id:r.id,release_title:r.title,artist_name:r.artist,release_date:r.date||null,country:r.country,musicbrainz_url:r.musicbrainzUrl,apple_music_search_url:appleSearch(r),artwork_url:r.artworkUrl});
+  if(error){toast(error.code==='23505'?'Already in your collection.':'Could not save this release.');return;}savedIds.add(id);toast('Added to your Adventure music!');
+ }
+ render();
+}
+document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',async()=>{
+ activeTab=b.dataset.tab;document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));
+ $('discover-tools').style.display=activeTab==='discover'?'flex':'none';
+ if(activeTab==='saved'){await loadSaved();}render();
+}));
+['search','country','type'].forEach(id=>$(id).addEventListener(id==='search'?'input':'change',render));
+$('refresh').addEventListener('click',loadReleases);
+const {data:{session}}=await supabase.auth.getSession();user=session?.user||null;
+supabase.auth.onAuthStateChange((_event,session)=>{user=session?.user||null;if(activeTab==='saved')loadSaved().then(render)});
+await loadReleases();
+</script>
+</body>
+</html>
