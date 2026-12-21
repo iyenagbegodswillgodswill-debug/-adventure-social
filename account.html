@@ -221,7 +221,7 @@ $('#signup-form').addEventListener('submit',async e=>{
  const name=$('#signup-name').value.trim(),email=$('#signup-email').value.trim(),password=$('#signup-password').value,choice=document.querySelector('input[name="signup-avatar-choice"]:checked')?.value||'photo';
  if(choice==='photo'&&!signupAvatarFile){notice($('#signup-message'),'Please choose your real photo, or select the Adventure avatar option.',true);b.disabled=false;b.textContent='Create account';return;}
  const metadata={display_name:name,avatar_choice:choice,avatar_preset:choice==='avatar'?signupAvatarPreset:null};
- const {data,error}=await supabase.auth.signUp({email,password,options:{data:metadata,emailRedirectTo:location.origin+location.pathname+location.search}});
+ const {data,error}=await supabase.auth.signUp({email,password,options:{data:metadata,emailRedirectTo:'https://iyenagbegodswillgodswill-debug.github.io/-adventure-social/account.html'}});
  if(error){notice($('#signup-message'),error.message,true);}
  else if(data.session&&data.user){
   notice($('#signup-message'),'Account created. Setting up your profile picture…');await loadProfile(data.user);
