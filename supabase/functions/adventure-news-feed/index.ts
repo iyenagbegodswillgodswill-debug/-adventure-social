@@ -78,6 +78,26 @@ function videoOf(block: string) {
   return null;
 }
 
+async function articleImageOf(articleUrl: string) {
+  try {
+    const response = await fetch(articleUrl, {
+      headers: { "User-Agent": "Mozilla/5.0 (compatible; AdventureNews/1.0)" },
+      signal: AbortSignal.timeout(5000)
+    });
+    if (!response.ok) return null;
+    const html = (await response.text()).slice(0, 1500000);
+    for (const match of html.matchAll(/<meta\\b[^>]*>/gi)) {
+      const meta = match[0];
+      const key = (attr(meta, "property") || attr(meta, "name") || "").toLowerCase();
+      if (key === "og:image" || key === "og:image:secure_url" || key === "twitter:image" || key === "twitter:image:src") {
+        const image = validMedia(attr(meta, "content"));
+        if (image) return image;
+      }
+    }
+    return null;
+  } catch { return null; }
+}
+
 async function loadFeed(feed: { name: string; url: string }) {
   try {
     const response = await fetch(feed.url, {
@@ -125,6 +145,29 @@ Deno.serve(async (req: Request) => {
   }).sort((a: any, b: any) => {
     return (Date.parse(b.published || "") || 0) - (Date.parse(a.published || "") || 0);
   }).slice(0, 80);
+
+  // Many publishers omit images from RSS but expose the real story image in Open Graph metadata.
+  // Resolve missing images for the newest stories with bounded concurrency; never invent news imagery.
+  const missingImages = items.filter((item: any) => !item.image).slice(0, 30);
+  let cursor = 0;
+  const workers = Array.from({ length: 5 }, async () => {
+    while (cursor < missingImages.length) {
+      const item = missingImages[cursor++];
+      item.image = await articleImageOf(item.url);
+    }
+  });
+  await Promise.all(workers);
+  console.log("Adventure News media diagnostics", JSON.stringify({
+    stories: items.length,
+    images: items.filter((item: any) => !!item.image).length,
+    videos: items.filter((item: any) => !!item.video).length,
+    publishers: feeds.map(feed => ({
+      name: feed.name,
+      stories: items.filter((item: any) => item.publisher === feed.name).length,
+      images: items.filter((item: any) => item.publisher === feed.name && !!item.image).length,
+      videos: items.filter((item: any) => item.publisher === feed.name && !!item.video).length
+    }))
+  }));
   if (items.length) cached = { at: now, items };
   return new Response(JSON.stringify({ items, cached: false, updatedAt: new Date().toISOString() }), {
     headers: { ...cors, "Cache-Control": "public, max-age=120, s-maxage=300" }
