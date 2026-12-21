@@ -26,8 +26,15 @@ function clean(value: string) {
   return decode(value).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
 }
 function tag(block: string, name: string) {
-  const re = new RegExp(String.raw`<${name}(?:\\s[^>]*)?>([\\s\\S]*?)<\\/${name}>`, "i");
-  return decode(block.match(re)?.[1] || "");
+  const lower = block.toLowerCase();
+  const open = "<" + name.toLowerCase();
+  const start = lower.indexOf(open);
+  if (start < 0) return "";
+  const openEnd = lower.indexOf(">", start);
+  if (openEnd < 0) return "";
+  const close = lower.indexOf("</" + name.toLowerCase() + ">", openEnd + 1);
+  if (close < 0) return "";
+  return decode(block.slice(openEnd + 1, close));
 }
 function attr(tagText: string, name: string) {
   return tagText.match(new RegExp(name + String.raw`=["']([^"']+)["']`, "i"))?.[1] || "";
