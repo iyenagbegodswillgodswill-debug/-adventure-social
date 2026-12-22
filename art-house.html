@@ -45,9 +45,9 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:4/3;background:#fff;bor
 <section>
 <div class="panel">
 <h2>🎨 Art Studio</h2><p class="sub">Make a quick design on your phone or computer. Your work stays on this device until you export it.</p>
-<div class="canvas-wrap"><canvas id="artboard" width="1200" height="900" aria-label="Artwork design canvas"></canvas></div>
+<div class="canvas-wrap"><canvas id="artboard" width="1200" height="900" aria-label="Whiteboard. Draw here using your finger, a stylus or a mouse."></canvas></div><p class="sub">✍️ Draw directly on the whiteboard with your finger, phone pen/stylus or computer mouse. Keep your finger or pen on the board and move to draw.</p>
 <div class="tools">
-<button type="button" id="tool-pen" class="primary">✎ Draw</button><button type="button" id="tool-eraser">⌫ Eraser</button><button type="button" id="tool-text">＋ Add text</button><button type="button" id="tool-clear">Clear canvas</button>
+<button type="button" id="tool-pen" class="primary">✎ Draw</button><button type="button" id="tool-eraser">⌫ Eraser</button><button type="button" id="tool-text">＋ Add text</button><button type="button" id="tool-clear">Clear canvas</button><button type="button" id="undo-art" disabled>Undo</button><button type="button" id="redo-art" disabled>Redo</button><button type="button" id="import-art">Add picture</button><input id="image-import" type="file" accept="image/*" hidden>
 </div>
 <div class="controls">
 <label>Brush / text colour<input id="colour" type="color" value="#17324d"></label>
@@ -79,20 +79,20 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.57.0';
 const supabase=createClient('https://fhjhbkbyglchiiunwohy.supabase.co','sb_publishable_hAnq_0mwuXZowP77K-xluA_yHRhlyhq',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 (()=>{
 const canvas=document.getElementById('artboard'),ctx=canvas.getContext('2d'),$=id=>document.getElementById(id);
-let drawing=false,mode='pen',last=null;
+let drawing=false,mode='pen',last=null;const history=[],future=[];
 const KEY='adventure_art_house_gallery_v1';
 function paintBackground(){ctx.save();ctx.fillStyle=$('background').value;ctx.fillRect(0,0,canvas.width,canvas.height);ctx.restore();}
 function toast(message){$('toast').textContent=message;$('toast').classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('toast').classList.remove('show'),2300);}
 function point(e){const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)*canvas.width/r.width,y:(e.clientY-r.top)*canvas.height/r.height};}
-function start(e){drawing=true;last=point(e);canvas.setPointerCapture?.(e.pointerId);draw(e);}
-function draw(e){if(!drawing)return;const p=point(e);ctx.lineCap='round';ctx.lineJoin='round';ctx.lineWidth=Number($('size').value);ctx.strokeStyle=mode==='eraser'?'#ffffff':$('colour').value;ctx.beginPath();ctx.moveTo(last.x,last.y);ctx.lineTo(p.x,p.y);ctx.stroke();last=p;}
+function syncHistory(){$('undo-art').disabled=!history.length;$('redo-art').disabled=!future.length;}function snapshot(){try{history.push(ctx.getImageData(0,0,canvas.width,canvas.height));if(history.length>35)history.shift();future.length=0;syncHistory();}catch(err){toast('Could not create an undo point.');}}function start(e){if(e.button!==undefined&&e.button!==0)return;snapshot();drawing=true;last=point(e);canvas.setPointerCapture?.(e.pointerId);draw(e);}
+function draw(e){if(!drawing)return;const p=point(e);ctx.lineCap='round';ctx.lineJoin='round';ctx.lineWidth=Number($('size').value)*(e.pointerType==='pen'&&e.pressure>0?Math.max(.35,e.pressure):1);ctx.strokeStyle=mode==='eraser'?$('background').value:$('colour').value;ctx.beginPath();ctx.moveTo(last.x,last.y);ctx.lineTo(p.x,p.y);ctx.stroke();last=p;}
 function stop(){drawing=false;last=null;}
 canvas.addEventListener('pointerdown',start);canvas.addEventListener('pointermove',draw);canvas.addEventListener('pointerup',stop);canvas.addEventListener('pointercancel',stop);canvas.addEventListener('pointerleave',stop);
 $('tool-pen').onclick=()=>{mode='pen';$('tool-pen').classList.add('primary');$('tool-eraser').classList.remove('primary');};
 $('tool-eraser').onclick=()=>{mode='eraser';$('tool-eraser').classList.add('primary');$('tool-pen').classList.remove('primary');};
-$('tool-text').onclick=()=>{const value=prompt('Type the words for your artwork:');if(!value)return;ctx.save();ctx.fillStyle=$('colour').value;ctx.font=$('textstyle').value+' 76px system-ui, sans-serif';ctx.textBaseline='middle';const lines=value.split('\n').slice(0,4);lines.forEach((line,i)=>ctx.fillText(line,70,130+i*92,1060));ctx.restore();};
-$('tool-clear').onclick=()=>{if(confirm('Clear this canvas?'))paintBackground();};
-$('background').onchange=()=>{if(confirm('Changing the background will clear the current canvas. Continue?'))paintBackground();};
+$('tool-text').onclick=()=>{const value=prompt('Type the words for your artwork:');if(!value)return;snapshot();ctx.save();ctx.fillStyle=$('colour').value;ctx.font=$('textstyle').value+' 76px system-ui, sans-serif';ctx.textBaseline='middle';const lines=value.split('\n').slice(0,4);lines.forEach((line,i)=>ctx.fillText(line,70,130+i*92,1060));ctx.restore();};
+$('tool-clear').onclick=()=>{if(confirm('Clear this canvas?')){snapshot();paintBackground();}};
+$('background').onchange=()=>{if(confirm('Changing the background will clear the current canvas. Continue?')){snapshot();paintBackground();}};
 function png(){return new Promise(resolve=>canvas.toBlob(resolve,'image/png'));}
 function getGallery(){try{return JSON.parse(localStorage.getItem(KEY)||'[]');}catch{return[];}}
 function setGallery(items){try{localStorage.setItem(KEY,JSON.stringify(items));return true;}catch{return false;}}
@@ -135,13 +135,13 @@ $('post-art').onclick=async()=>{
   if(button.textContent!=='Posted ✓'){button.disabled=false;button.textContent='Post to Adventure';}
  }
 };
-$('save-art').onclick=save;
+$('undo-art').onclick=()=>{if(!history.length)return;future.push(ctx.getImageData(0,0,canvas.width,canvas.height));ctx.putImageData(history.pop(),0,0);syncHistory();};$('redo-art').onclick=()=>{if(!future.length)return;history.push(ctx.getImageData(0,0,canvas.width,canvas.height));ctx.putImageData(future.pop(),0,0);syncHistory();};$('import-art').onclick=()=>$('image-import').click();$('image-import').onchange=e=>{const file=e.target.files&&e.target.files[0];if(!file)return;if(!file.type.startsWith('image/')){toast('Choose an image file.');return;}const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{snapshot();const scale=Math.min(canvas.width*.9/img.width,canvas.height*.9/img.height),w=img.width*scale,h=img.height*scale;ctx.drawImage(img,(canvas.width-w)/2,(canvas.height-h)/2,w,h);URL.revokeObjectURL(url);toast('Picture added to your whiteboard.');};img.onerror=()=>{URL.revokeObjectURL(url);toast('Could not open that picture.');};img.src=url;e.target.value='';};$('save-art').onclick=save;
 $('download-art').onclick=async()=>{const blob=await png();if(!blob)return;const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=( $('title').value.trim()||'adventure-artwork').replace(/[^a-z0-9-_]+/gi,'-')+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),1200);toast('PNG export started.');};
-$('reset-art').onclick=()=>{if(confirm('Start a new artwork? Unsaved changes will be cleared.')){paintBackground();$('title').value='';}};
+$('reset-art').onclick=()=>{if(confirm('Start a new artwork? Unsaved changes will be cleared.')){snapshot();paintBackground();$('title').value='';}};
 function renderGallery(){const host=$('gallery'),items=getGallery();if(!items.length){host.innerHTML='<div class="empty">Your gallery is ready. Create your first artwork above.</div>';return;}host.innerHTML=items.map(item=>'<article class="art-card"><img loading="lazy" alt="Saved artwork: '+escapeHtml(item.title)+'" src="'+item.image+'"><div><strong>'+escapeHtml(item.title)+'</strong><small style="color:var(--muted)">'+new Date(item.created).toLocaleDateString()+'</small><br><button type="button" data-download="'+item.id+'">Export</button><button type="button" data-delete="'+item.id+'">Delete</button></div></article>').join('');}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 $('gallery').addEventListener('click',e=>{const d=e.target.closest('[data-download]'),x=e.target.closest('[data-delete]');if(d){const item=getGallery().find(i=>i.id===d.dataset.download);if(item)download(item.image,item.title);}if(x){if(!confirm('Delete this saved artwork from this device?'))return;setGallery(getGallery().filter(i=>i.id!==x.dataset.delete));renderGallery();}});
-paintBackground();renderGallery();
+paintBackground();renderGallery();syncHistory();
 })();
 </script>
 
