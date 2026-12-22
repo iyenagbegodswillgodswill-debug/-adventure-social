@@ -40,6 +40,7 @@ input{flex:1;min-width:190px}select{min-width:140px}
 <div id="discover-tools" class="toolbar"><input id="search" type="search" placeholder="Search songs, albums or artists…" aria-label="Search music"><select id="country"><option value="all">All countries</option></select><select id="type"><option value="all">All release types</option><option value="Album">Albums</option><option value="Single">Singles</option><option value="EP">EPs</option></select></div>
 <div class="meta"><span id="status">Finding recent worldwide releases…</span><button id="refresh" class="tab" type="button">↻ Refresh</button></div>
 <section id="music-grid" class="grid" aria-live="polite"><div class="empty">Loading worldwide music…</div></section>
+<section style="margin:26px 0 12px"><h2 style="font-size:22px;margin:0 0 5px">Browse music by genre</h2><p style="color:var(--muted);margin:0 0 12px;font-size:13px">Find tracks across different sounds and play a 30-second preview where available.</p><div class="toolbar"><select id="genre-browser" aria-label="Choose music genre" style="flex:1"><option>Afrobeats</option><option>Amapiano</option><option>Highlife</option><option>Gospel</option><option>Hip-Hop</option><option>R&B</option><option>Dancehall</option><option>Reggae</option><option>Afro-pop</option><option>Pop</option><option>Rock</option><option>Jazz</option><option>Country</option><option>Electronic</option><option>Latin</option><option>K-pop</option><option>Classical</option></select><button id="genre-refresh" class="tab" type="button">Explore genre</button></div><div id="genre-status" class="meta" aria-live="polite">Loading Afrobeats…</div><section id="genre-grid" class="grid"><div class="empty">Finding tracks…</div></section></section>
 <p class="note">Release metadata is supplied by MusicBrainz and may not include every new release or territory. “Listen” opens an Apple Music search so availability can be checked in your region. Saving a release adds its details to your personal Adventure collection; it does not copy or host copyrighted audio. MusicBrainz data is subject to its <a href="https://musicbrainz.org/doc/MusicBrainz_API" target="_blank" rel="noopener" style="color:#ff9299">API terms</a>.</p>
 </main>
 <div id="toast" class="toast" role="status"></div>
@@ -90,6 +91,22 @@ async function saveRelease(id){
  }
  render();
 }
+async function loadGenreTracks(){
+ const genre=$('genre-browser').value;
+ $('genre-status').textContent='Searching '+genre+'…';
+ $('genre-grid').innerHTML='<div class="empty">Finding '+esc(genre)+' tracks…</div>';
+ try{
+  const term=encodeURIComponent(genre+' music');
+  const response=await fetch('https://itunes.apple.com/search?term='+term+'&entity=song&limit=30&media=music',{cache:'no-store'});
+  if(!response.ok)throw new Error('Music search unavailable');
+  const data=await response.json();
+  const tracks=(data.results||[]).filter(t=>t.trackName&&t.artistName);
+  $('genre-status').textContent=tracks.length+' tracks found for '+genre;
+  $('genre-grid').innerHTML=tracks.map(t=>'<article class="card"><img class="cover" loading="lazy" src="'+esc((t.artworkUrl100||'').replace('100x100','500x500'))+'" alt="Cover art for '+esc(t.trackName)+'"><div class="details"><div class="title">'+esc(t.trackName)+'</div><div class="artist">'+esc(t.artistName)+'</div><div class="small">'+esc(t.collectionName||'Single')+'</div>'+(t.previewUrl?'<audio controls preload="none" style="width:100%;height:34px;margin-top:7px" src="'+esc(t.previewUrl)+'">Your browser does not support audio.</audio>':'<div class="small">Preview unavailable</div>')+'<div class="actions"><a class="listen" href="'+esc(t.trackViewUrl||appleSearch({title:t.trackName,artist:t.artistName}))+'" target="_blank" rel="noopener">Open music ↗</a></div></div></article>').join('')||'<div class="empty">No tracks found for this genre. Try another one.</div>';
+ }catch(error){$('genre-status').textContent='Could not load genre results';$('genre-grid').innerHTML='<div class="empty">Music search is temporarily unavailable. Please try again.</div>';}
+}
+$('genre-refresh').addEventListener('click',loadGenreTracks);
+$('genre-browser').addEventListener('change',loadGenreTracks);
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',async()=>{
  activeTab=b.dataset.tab;document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));
  $('discover-tools').style.display=activeTab==='discover'?'flex':'none';
@@ -99,7 +116,7 @@ document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',as
 $('refresh').addEventListener('click',loadReleases);
 const {data:{session}}=await supabase.auth.getSession();user=session?.user||null;
 supabase.auth.onAuthStateChange((_event,session)=>{user=session?.user||null;if(activeTab==='saved')loadSaved().then(render)});
-await loadReleases();
+await Promise.allSettled([loadReleases(),loadGenreTracks()]);
 </script>
 </body>
 </html>
