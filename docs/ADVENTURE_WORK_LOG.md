@@ -7,7 +7,7 @@ This is the running record of Adventure work, decisions and remaining tasks. Sta
 - **Partly done**: a foundation or prototype exists, but the full requested experience is not complete.
 - **Remaining**: not yet implemented or still needs verification.
 
-## 1. Latest work — Stories, music videos and movies
+## 1. Latest work — People search and connections\n\n- [x] Created a dedicated Find People page at `people.html`.\n- [x] Added member search by display name or username for discoverable profiles.\n- [x] Added mutual-connection suggestions by counting friends-of-friends from the signed-in member’s follows.\n- [x] Added follow/unfollow controls and links to member profiles.\n- [x] Added People entry to the main navigation and Explore navigation.\n- [ ] Test search, mutual suggestions and follow/unfollow using two real test accounts; confirm RLS/block restrictions and profile visibility.\n- [ ] Consider optional location/interests-based recommendations only with user consent and privacy controls.\n\n## 2. Latest work — Stories, music videos and movies
 
 - [x] Add a horizontal **Videos to watch** strip to the Stories area, sourced from community video Stories.
 - [x] Add a horizontal **Music videos** strip beside the other discovery strips, sourced from approved music-video releases.
@@ -24,7 +24,7 @@ This is the running record of Adventure work, decisions and remaining tasks. Sta
 - [ ] Follow up on the no-fee mutual-promotion partnership emails already sent to African Movie Channel, Openview and ScreenHits. Plex partnership contact form remains unsent.
 - Guardrail: Adventure must not copy/re-upload films or music without permission. Use authorised embeds, feeds, APIs or links and respect regional restrictions.
 
-## 2. Game Center — current inspection
+## 3. Game Center — current inspection
 
 - [x] Game Center page exists at `game-center.html`.
 - [x] Game filtering/categories exist.
@@ -45,7 +45,7 @@ This is the running record of Adventure work, decisions and remaining tasks. Sta
 - [ ] Keep games playable inside Adventure; avoid sending users to unrelated external sites unless a clearly labelled partner game is intentionally approved.
 - [ ] Test every game on mobile and desktop, including keyboard/accessibility and low-bandwidth behaviour.
 
-## 3. Main Feed, posts and discovery
+## 4. Main Feed, posts and discovery
 
 - [x] Main Feed supports member posts and a mixed discovery stream.
 - [x] Text posts, public/followers visibility, likes, comments and reposts are present in the feed implementation.
@@ -57,7 +57,7 @@ This is the running record of Adventure work, decisions and remaining tasks. Sta
 - [ ] Add shared likes/comments/reshare for News, music videos and other read-only discovery cards where rights and source attribution permit.
 - [ ] Verify all feed media and actions with signed-in member and anonymous sessions.
 
-## 4. Stories
+## 5. Stories
 
 - [x] Story publishing supports photos and videos.
 - [x] Story composer includes caption, text styling/drawing/stickers and optional Studio music attachment.
@@ -67,7 +67,7 @@ This is the running record of Adventure work, decisions and remaining tasks. Sta
 - [ ] Improve story video thumbnails/previews and test long/large uploads on mobile.
 - [ ] Add optional story reactions/replies and viewer list only after privacy rules are agreed.
 
-## 5. Music and Studio
+## 6. Music and Studio
 
 - [x] Music Hub and separate Music Studio pages exist.
 - [x] Approved music releases/music videos are used for discovery.
@@ -79,7 +79,7 @@ This is the running record of Adventure work, decisions and remaining tasks. Sta
 - [ ] Confirm music/video rights and artist ownership before any public catalogue distribution.
 - [ ] No AI singing voice; preserve the user's preference for real recording/creator tools.
 
-## 6. Movies and content partnerships
+## 7. Movies and content partnerships
 
 - [x] Movies page exists with featured and publisher-channel video embeds.
 - [x] Dedicated approved Music Videos shelf exists on Movies page.
@@ -90,7 +90,7 @@ This is the running record of Adventure work, decisions and remaining tasks. Sta
 - [ ] Add a main-Feed movie shelf with authorised trailers/previews/full-movie embeds.
 - [ ] Do not imply every playlist item is a full film or available free in Ghana.
 
-## 7. News
+## 8. News
 
 - [x] News discovery is integrated into the Feed with publisher attribution and source links.
 - [x] News area supports visual media alongside article summaries where source data provides it.
@@ -98,7 +98,7 @@ This is the running record of Adventure work, decisions and remaining tasks. Sta
 - [ ] Improve source diversity, country/category filtering and image/video quality.
 - [ ] Add likes/comments/reshare to News items if the source/rights model supports it.
 
-## 8. Marketplace
+## 9. Marketplace
 
 - [x] Marketplace page and listing workflow exist.
 - [x] Product photos, detail views, seller attribution, favourites and seller contact foundation exist.
@@ -107,7 +107,7 @@ This is the running record of Adventure work, decisions and remaining tasks. Sta
 - [ ] Complete full buyer/seller testing, image upload failure handling and listing moderation.
 - [ ] Add payment, escrow, delivery and buyer protection only after legal, fraud, refunds and provider costs are assessed. No payment integration should be assumed ready.
 
-## 9. Profiles, Messages and social features
+## 10. Profiles, Messages and social features
 
 - [x] Member account/profile foundation and opt-in discovery exist.
 - [x] Follow/unfollow, block/unblock and reporting foundations exist.
@@ -120,7 +120,7 @@ This is the running record of Adventure work, decisions and remaining tasks. Sta
 - [ ] Complete profile photo/avatar and AI profile-picture options with secure storage and user control.
 - [ ] Add profile progress, friends/followers/following and media sections consistently.
 
-## 10. Admin, safety, policies and launch readiness
+## 11. Admin, safety, policies and launch readiness
 
 - [x] Private owner Admin/Control Centre and owner-only access foundation exist.
 - [x] Reports & Safety, member controls, audit history, appeals and announcements manager exist.
@@ -134,7 +134,7 @@ This is the running record of Adventure work, decisions and remaining tasks. Sta
 - [ ] Keep verification/identity-document collection disabled until consent, retention, deletion and privacy controls are approved.
 - [ ] Do not activate paid services, paid AI or recurring costs without explicit approval.
 
-## 11. Other agreed product direction
+## 12. Other agreed product direction
 
 - [x] Adventure is intended to be free initially, with a possible paid model later as it grows.
 - [x] Public brand is Adventure; it is separate from Mktradehome and Data2Coin.
