@@ -139,5 +139,6 @@ const {data:{session}}=await supabase.auth.getSession();user=session?.user||null
 supabase.auth.onAuthStateChange((_event,session)=>{user=session?.user||null;if(activeTab==='saved')loadSaved().then(render)});
 await Promise.allSettled([loadReleases(),loadGenreTracks()]);
 </script>
+<script defer src="./adventure-theme.js?v=2"></script>
 </body>
 </html>
