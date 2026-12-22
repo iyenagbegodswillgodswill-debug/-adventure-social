@@ -70,14 +70,14 @@ body{padding-bottom:calc(88px + env(safe-area-inset-bottom))!important}
 <div id="tracks" class="tracklist"><div class="empty">No tracks yet. Record your voice, import an audio file or make your first beat.</div></div>
 <div class="savebar"><button class="btn" id="saveProject">Save project on this device</button><button class="btn" id="loadProject">Load saved project</button><button class="btn primary" id="exportMix">Export mixed WAV</button></div><div class="status" id="projectStatus" aria-live="polite"></div>
 <div class="panel" style="margin-top:16px;background:#10201d;border-color:#526b48">
-<h2>🚀 Publish your finished music on Adventure</h2>
+<h2>🚀 Post your finished music to the Adventure Feed</h2>
 <p class="sub">Mix your vocals and beats above, then send the finished WAV to the owner review queue. It will only appear in the public Feed after approval.</p>
 <div class="controls" style="margin:10px 0"><label class="field">Artist / creator name <input id="studioArtist" maxlength="100" placeholder="Your artist name" required></label><label class="field">Track title <input id="studioTitle" maxlength="140" placeholder="Name your song" required></label></div>
 <div class="controls" style="margin:10px 0"><label class="field">Genre <select id="studioGenre"><option>Afrobeats</option><option>Hip-hop</option><option>Amapiano</option><option>Highlife</option><option>Gospel</option><option>Dancehall</option><option>R&amp;B</option><option>Other</option></select></label></div>
 <label style="display:block;color:var(--muted);font-size:12px;margin:10px 0 5px">About this track</label><input id="studioDescription" maxlength="1200" placeholder="A short description (optional)" style="width:100%">
 <label style="display:block;color:var(--muted);font-size:12px;margin:12px 0 5px">Rights confirmation</label><label style="display:flex;gap:9px;align-items:flex-start;color:var(--muted);font-size:12px"><input id="studioRights" type="checkbox" style="margin-top:3px"> I created this recording and have permission to use every beat, sample, voice and sound in it. I give Adventure permission to host and display this submitted track after approval.</label>
 <input id="studioRightsNote" maxlength="500" placeholder="Briefly confirm ownership / permission (required)" style="width:100%;margin-top:8px">
-<div class="controls" style="margin-top:13px"><button class="btn primary" id="publishStudioTrack">Post on Adventure</button></div>
+<div class="controls" style="margin-top:13px"><button class="btn primary" id="publishStudioTrack">Post to Adventure Feed</button></div>
 <div class="status" id="studioPublishStatus" role="status" aria-live="polite">Sign in to Adventure before uploading. Submissions stay private until approved.</div>
 </div>
 </section>
@@ -202,7 +202,7 @@ $('publishStudioTrack').onclick=async()=>{
  }catch(e){
   if(uploadedPath){try{const {createClient}=await import('https://esm.sh/@supabase/supabase-js@2.57.0');const db=createClient('https://fhjhbkbyglchiiunwohy.supabase.co','sb_publishable_hAnq_0mwuXZowP77K-xluA_yHRhlyhq');await db.storage.from('adventure-studio-audio').remove([uploadedPath]);}catch{}}
   say('studioPublishStatus','Upload failed: '+(e.message||'Please try again.'));
- }finally{button.disabled=false;button.textContent='Post on Adventure';}
+ }finally{button.disabled=false;button.textContent='Post to Adventure Feed';}
 };
 drawLanes();renderTracks();loadProducerBeats();
 window.addEventListener('pagehide',()=>{stopPlayback();micStream?.getTracks().forEach(t=>t.stop());});
