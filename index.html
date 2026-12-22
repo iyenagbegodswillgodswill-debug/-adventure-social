@@ -782,4 +782,35 @@ supabase.auth.onAuthStateChange(()=>{loadDirectory().catch(()=>{});if(!document.
 </script><script defer src="./adventure-tv.js"></script>
 <script src="adventure-home.js?v=1" defer></script>
 
+
+<style id="adventure-first-member-flower-welcome">
+#adventure-flower-welcome{position:fixed;inset:0;z-index:999999;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at center,#172b43ed,#070b12f5);padding:22px;animation:advWelcomeFade .7s ease both}
+#adventure-flower-welcome .welcome-card{position:relative;z-index:2;width:min(100%,430px);text-align:center;color:#fff;padding:32px 22px;border:1px solid #e7bd65a6;border-radius:24px;background:#101b2deF;box-shadow:0 20px 80px #0008}
+#adventure-flower-welcome h2{font-size:clamp(27px,7vw,38px);line-height:1.12;margin:12px 0;color:#f6d58a}
+#adventure-flower-welcome p{margin:0 auto 20px;max-width:320px;color:#e7eaf0;line-height:1.55}
+#adventure-flower-welcome button{border:0;border-radius:12px;padding:12px 24px;background:linear-gradient(135deg,#f5d78b,#c18a32);color:#172033;font-weight:850}
+#adventure-flower-welcome .flower{position:absolute;top:-50px;left:var(--x);font-size:var(--size);opacity:0;animation:advFlowerFall var(--duration) linear var(--delay) forwards;filter:drop-shadow(0 4px 5px #0005);pointer-events:none}
+@keyframes advFlowerFall{0%{transform:translate3d(0,-8vh,0) rotate(0deg);opacity:0}8%{opacity:1}100%{transform:translate3d(var(--drift),115vh,0) rotate(720deg);opacity:.95}}
+@keyframes advWelcomeFade{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){#adventure-flower-welcome .flower{animation:none;opacity:.8;top:8%}}
+</style>
+<script type="module">
+import {createClient as createAdventureClient} from 'https://esm.sh/@supabase/supabase-js@2.57.0';
+(async()=>{
+ const firstMemberId='62a43fd0-10ec-461b-8d9f-4067e79bf90b';
+ const storageKey='adventure-first-member-flower-welcome-v1:'+firstMemberId;
+ let alreadyShown=false;try{alreadyShown=localStorage.getItem(storageKey)==='shown';}catch(e){}
+ if(alreadyShown)return;
+ const client=createAdventureClient('https://fhjhbkbyglchiiunwohy.supabase.co','sb_publishable_hAnq_0mwuXZowP77K-xluA_yHRhlyhq',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+ const {data:{session}}=await client.auth.getSession();
+ if(session?.user?.id!==firstMemberId)return;
+ const overlay=document.createElement('div');overlay.id='adventure-flower-welcome';
+ const flowers=['🌸','🌺','🌼','🌷','💐','🌻','🌹'];
+ for(let i=0;i<34;i++){const petal=document.createElement('span');petal.className='flower';petal.textContent=flowers[i%flowers.length];petal.style.setProperty('--x',(Math.random()*100)+'vw');petal.style.setProperty('--size',(19+Math.random()*22)+'px');petal.style.setProperty('--duration',(4.5+Math.random()*4)+'s');petal.style.setProperty('--delay',(Math.random()*2.2)+'s');petal.style.setProperty('--drift',((Math.random()-.5)*170)+'px');overlay.append(petal);}
+ const card=document.createElement('div');card.className='welcome-card';card.innerHTML='<div style="font-size:42px" aria-hidden="true">💐</div><h2>Welcome to Adventure, John!</h2><p>You are our first member. Thank you for being part of the beginning of this journey. We are happy to have you here.</p><button type="button">Let’s explore Adventure</button>';overlay.append(card);document.body.append(overlay);
+ try{localStorage.setItem(storageKey,'shown');}catch(e){}
+ const close=()=>overlay.remove();card.querySelector('button').addEventListener('click',close);overlay.addEventListener('click',e=>{if(e.target===overlay)close();});
+ setTimeout(close,12000);
+})();
+</script>
 </body></html>
