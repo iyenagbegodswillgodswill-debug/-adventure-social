@@ -13,7 +13,13 @@ This is the running record of Adventure work, decisions and remaining tasks. Sta
 - [x] Added private-account setting and database-backed follow requests for private profiles.
 - [x] Added approve/reject controls for incoming requests, follower removal, and unfollow actions in the profile lists.
 - [x] Added in-app notifications for new follow requests and approved follows; private-account posts are protected by database row-level security until the viewer is an approved follower.
-- [ ] Test the full follow/request/approve/reject/unfollow/remove flow with two real member accounts, including blocked and suspended account restrictions.\n- [x] Added People entry to the main navigation and Explore navigation.\n- [ ] Test search, mutual suggestions and follow/unfollow using two real test accounts; confirm RLS/block restrictions and profile visibility.\n- [ ] Consider optional location/interests-based recommendations only with user consent and privacy controls.\n\n## 2. Latest work — Stories, music videos and movies
+- [ ] Test the full follow/request/approve/reject/unfollow/remove flow with two real member accounts, including blocked and suspended account restrictions.\n- [x] Added People entry to the main navigation and Explore navigation.\n- [ ] Test search, mutual suggestions and follow/unfollow using two real test accounts; confirm RLS/block restrictions and profile visibility.\n- [ ] Consider optional location/interests-based recommendations only with user consent and privacy controls.\n\n## 2. Latest work — Stories, music videos, movies and downloads
+
+- [x] Photo Studio exports edited photos with a small Adventure logo and name at the bottom edge.
+- [x] Adventure movie downloads are processed in-browser with a small Adventure logo and name along the bottom edge; exported format is WebM where supported (MP4 only when the browser supports it).
+- [ ] Test watermarked photo and video downloads on Android, iPhone and desktop browsers; confirm video audio is preserved and long exports complete reliably.
+
+## 2A. Stories, music videos and movies
 
 - [x] Add a horizontal **Videos to watch** strip to the Stories area, sourced from community video Stories.
 - [x] Add a horizontal **Music videos** strip beside the other discovery strips, sourced from approved music-video releases.
