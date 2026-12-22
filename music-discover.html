@@ -30,6 +30,8 @@ input{flex:1;min-width:190px}select{min-width:140px}
 .note{font-size:11px;color:var(--muted);margin-top:22px;line-height:1.6}
 .toast{position:fixed;bottom:18px;left:50%;transform:translate(-50%,20px);opacity:0;background:#f5f5f6;color:#111;padding:11px 16px;border-radius:12px;z-index:10;transition:.2s;max-width:90vw;text-align:center}.toast.show{opacity:1;transform:translate(-50%,0)}
 @media(max-width:500px){main{padding:18px 13px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.details{padding:9px}.actions{flex-direction:column}.actions a,.actions button{width:100%}.hero{padding:19px}}
+
+.genre-row{margin:22px 0 28px}.genre-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:11px}.genre-heading h3{font-size:19px;margin:0}.genre-heading span{font-size:11px;color:var(--muted)}.genre-track-row{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(155px,190px);gap:11px;overflow-x:auto;padding:2px 2px 12px;scroll-snap-type:x proximity;scrollbar-width:thin}.genre-track-row .card{scroll-snap-align:start}.genre-track-row .cover{aspect-ratio:1}.genre-track-row .details{padding:10px}.genre-track-row .actions{flex-direction:column}.genre-track-row audio{max-width:100%}.genre-loading{padding:20px;border:1px dashed #44444c;border-radius:12px;color:var(--muted);font-size:12px}@media(max-width:500px){.genre-track-row{grid-auto-columns:155px}}
 </style>
 </head>
 <body>
@@ -40,7 +42,7 @@ input{flex:1;min-width:190px}select{min-width:140px}
 <div id="discover-tools" class="toolbar"><input id="search" type="search" placeholder="Search songs, albums or artists…" aria-label="Search music"><select id="country"><option value="all">All countries</option></select><select id="type"><option value="all">All release types</option><option value="Album">Albums</option><option value="Single">Singles</option><option value="EP">EPs</option></select></div>
 <div class="meta"><span id="status">Finding recent worldwide releases…</span><button id="refresh" class="tab" type="button">↻ Refresh</button></div>
 <section id="music-grid" class="grid" aria-live="polite"><div class="empty">Loading worldwide music…</div></section>
-<section style="margin:26px 0 12px"><h2 style="font-size:22px;margin:0 0 5px">Browse music by genre</h2><p style="color:var(--muted);margin:0 0 12px;font-size:13px">Find tracks across different sounds and play a 30-second preview where available.</p><div class="toolbar"><select id="genre-browser" aria-label="Choose music genre" style="flex:1"><option>Afrobeats</option><option>Amapiano</option><option>Highlife</option><option>Gospel</option><option>Hip-Hop</option><option>R&B</option><option>Dancehall</option><option>Reggae</option><option>Afro-pop</option><option>Pop</option><option>Rock</option><option>Jazz</option><option>Country</option><option>Electronic</option><option>Latin</option><option>K-pop</option><option>Classical</option></select><button id="genre-refresh" class="tab" type="button">Explore genre</button></div><div id="genre-status" class="meta" aria-live="polite">Loading Afrobeats…</div><section id="genre-grid" class="grid"><div class="empty">Finding tracks…</div></section></section>
+<section class="genre-library" style="margin:30px 0 12px"><h2 style="font-size:23px;margin:0 0 5px">Explore music by genre</h2><p style="color:var(--muted);margin:0 0 18px;font-size:13px">Every sound has its own space. Browse each music category separately.</p><div id="genre-sections"><div class="empty">Loading music categories…</div></div></section>
 <p class="note">Release metadata is supplied by MusicBrainz and may not include every new release or territory. “Listen” opens an Apple Music search so availability can be checked in your region. Saving a release adds its details to your personal Adventure collection; it does not copy or host copyrighted audio. MusicBrainz data is subject to its <a href="https://musicbrainz.org/doc/MusicBrainz_API" target="_blank" rel="noopener" style="color:#ff9299">API terms</a>.</p>
 </main>
 <div id="toast" class="toast" role="status"></div>
@@ -91,22 +93,41 @@ async function saveRelease(id){
  }
  render();
 }
+const musicGenres=[
+ {name:'Afrobeats',term:'Afrobeats'},
+ {name:'Amapiano',term:'Amapiano'},
+ {name:'Highlife',term:'Ghana Highlife'},
+ {name:'Hip-Hop & Rap',term:'Hip Hop Rap'},
+ {name:'R&B & Soul',term:'R&B Soul'},
+ {name:'Gospel',term:'Gospel Christian'},
+ {name:'Dancehall',term:'Dancehall'},
+ {name:'Reggae',term:'Reggae'},
+ {name:'Afro-pop',term:'Afro pop'},
+ {name:'Pop',term:'Pop'},
+ {name:'Rock',term:'Rock'},
+ {name:'Jazz',term:'Jazz'},
+ {name:'Electronic',term:'Electronic dance'},
+ {name:'Country',term:'Country'},
+ {name:'Latin',term:'Latin'},
+ {name:'K-pop',term:'K-pop'},
+ {name:'Classical',term:'Classical'}
+];
 async function loadGenreTracks(){
- const genre=$('genre-browser').value;
- $('genre-status').textContent='Searching '+genre+'…';
- $('genre-grid').innerHTML='<div class="empty">Finding '+esc(genre)+' tracks…</div>';
- try{
-  const term=encodeURIComponent(genre+' music');
-  const response=await fetch('https://itunes.apple.com/search?term='+term+'&entity=song&limit=30&media=music',{cache:'no-store'});
-  if(!response.ok)throw new Error('Music search unavailable');
-  const data=await response.json();
-  const tracks=(data.results||[]).filter(t=>t.trackName&&t.artistName);
-  $('genre-status').textContent=tracks.length+' tracks found for '+genre;
-  $('genre-grid').innerHTML=tracks.map(t=>'<article class="card"><img class="cover" loading="lazy" src="'+esc((t.artworkUrl100||'').replace('100x100','500x500'))+'" alt="Cover art for '+esc(t.trackName)+'"><div class="details"><div class="title">'+esc(t.trackName)+'</div><div class="artist">'+esc(t.artistName)+'</div><div class="small">'+esc(t.collectionName||'Single')+'</div>'+(t.previewUrl?'<audio controls preload="none" style="width:100%;height:34px;margin-top:7px" src="'+esc(t.previewUrl)+'">Your browser does not support audio.</audio>':'<div class="small">Preview unavailable</div>')+'<div class="actions"><a class="listen" href="'+esc(t.trackViewUrl||appleSearch({title:t.trackName,artist:t.artistName}))+'" target="_blank" rel="noopener">Open music ↗</a></div></div></article>').join('')||'<div class="empty">No tracks found for this genre. Try another one.</div>';
- }catch(error){$('genre-status').textContent='Could not load genre results';$('genre-grid').innerHTML='<div class="empty">Music search is temporarily unavailable. Please try again.</div>';}
+ const host=$('genre-sections');
+ host.innerHTML=musicGenres.map((g,i)=>'<section class="genre-row"><div class="genre-heading"><h3>'+esc(g.name)+'</h3><span id="genre-count-'+i+'">Loading…</span></div><div class="genre-track-row" id="genre-row-'+i+'"><div class="genre-loading">Finding '+esc(g.name)+' music…</div></div></section>').join('');
+ await Promise.allSettled(musicGenres.map(async(g,i)=>{
+  const row=$('genre-row-'+i),count=$('genre-count-'+i);
+  try{
+   const response=await fetch('https://itunes.apple.com/search?term='+encodeURIComponent(g.term)+'&entity=song&limit=18&media=music',{cache:'no-store'});
+   if(!response.ok)throw new Error('Search unavailable');
+   const data=await response.json();
+   const tracks=(data.results||[]).filter(t=>t.trackName&&t.artistName);
+   count.textContent=tracks.length+' tracks';
+   row.innerHTML=tracks.map(t=>'<article class="card"><img class="cover" loading="lazy" src="'+esc((t.artworkUrl100||'').replace('100x100','500x500'))+'" alt="Cover art for '+esc(t.trackName)+'" onerror="this.style.visibility=\'hidden\'"><div class="details"><div class="title">'+esc(t.trackName)+'</div><div class="artist">'+esc(t.artistName)+'</div><div class="small">'+esc(t.collectionName||g.name)+'</div>'+(t.previewUrl?'<audio controls preload="none" src="'+esc(t.previewUrl)+'">Your browser does not support audio.</audio>':'<div class="small">Preview unavailable</div>')+'<div class="actions"><a class="listen" href="'+esc(t.trackViewUrl||appleSearch({title:t.trackName,artist:t.artistName}))+'" target="_blank" rel="noopener">Open music ↗</a></div></div></article>').join('')||'<div class="genre-loading">No tracks found in this category yet.</div>';
+  }catch(error){count.textContent='Temporarily unavailable';row.innerHTML='<div class="genre-loading">Could not load '+esc(g.name)+' right now. Try refreshing the page.</div>';}
+ }));
 }
-$('genre-refresh').addEventListener('click',loadGenreTracks);
-$('genre-browser').addEventListener('change',loadGenreTracks);
+$('refresh').addEventListener('click',loadReleases);
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',async()=>{
  activeTab=b.dataset.tab;document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));
  $('discover-tools').style.display=activeTab==='discover'?'flex':'none';
