@@ -632,6 +632,7 @@ document.querySelector('#story-draw-layer').addEventListener('pointermove',e=>{i
 document.querySelector('#story-draw-layer').addEventListener('pointerup',()=>{if(storyCurrentPath.length){storyDrawPaths.push(storyCurrentPath);storyCurrentPath=[];drawStoryLayer();}});
 document.querySelector('#story-publish-button').addEventListener('click',()=>publishAdventureStory(selectedStoryFile));
 document.querySelector('#story-list').addEventListener('click',e=>{const b=e.target.closest('[data-open-story]');if(b)openAdventureStory(b.dataset.openStory);});
+document.querySelector('#story-video-discover')?.addEventListener('click',e=>{const b=e.target.closest('[data-open-story]');if(b)openAdventureStory(b.dataset.openStory);});
 document.querySelector('#story-viewer-close').addEventListener('click',closeAdventureStory);
 document.querySelector('#story-viewer-next').addEventListener('click',nextAdventureStory);
 document.querySelector('#story-viewer-prev').addEventListener('click',previousAdventureStory);
