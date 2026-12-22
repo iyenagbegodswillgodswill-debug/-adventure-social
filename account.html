@@ -99,7 +99,7 @@ body{padding-bottom:calc(88px + env(safe-area-inset-bottom))!important}
   <div class="field"><label for="country">Country</label><input id="country" maxlength="80" placeholder="e.g. Ghana"></div>
   <div class="field"><label for="bio">About you</label><textarea id="bio" maxlength="280" placeholder="Tell the community a little about yourself."></textarea><small class="muted">Up to 280 characters.</small></div>
   <div class="field"><label for="interests">Interests</label><input id="interests" maxlength="300" placeholder="Culture, travel, music"><small class="muted">Separate interests with commas. Up to 10.</small></div>
-  <label class="privacy"><input id="discoverable" type="checkbox"><span><strong>Show my profile in discovery</strong>Your profile is private by default. Turn this on only when you're ready to be discovered.</span></label>
+  <label class="privacy"><input id="discoverable" type="checkbox"><span><strong>Show my profile in discovery</strong>Allow people to find your profile in Adventure search and suggestions.</span></label><label class="privacy"><input id="private-account" type="checkbox"><span><strong>Private account · approve followers</strong>People must request to follow you. Your posts and videos are visible only to approved followers and you.</span></label>
   <div class="row"><button class="primary" id="save-profile" type="submit">Save profile</button><button class="secondary" id="logout" type="button">Sign out</button></div>
  </form>
  <section id="appeal-panel" style="border-top:1px solid var(--line);margin-top:22px;padding-top:20px"><div class="eyebrow">Account review</div><h2 style="font-size:19px;margin:5px 0">Appeal a restriction</h2><p class="muted">If your account has an active restriction or suspension and you believe it was a mistake, you can ask the owner to review it. An appeal does not automatically restore account access.</p><div id="appeal-message" class="notice">Checking appeal eligibility…</div><form id="appeal-form" class="hidden"><div class="field"><label for="appeal-reason">Why should this decision be reviewed?</label><textarea id="appeal-reason" maxlength="2000" minlength="10" required placeholder="Explain your situation respectfully…"></textarea></div><button class="primary" id="appeal-submit" type="submit">Submit appeal</button></form><div id="appeal-history"></div></section><section id="blocked-panel" style="border-top:1px solid var(--line);margin-top:22px;padding-top:20px"><div class="eyebrow">Privacy controls</div><h2 style="font-size:19px;margin:5px 0">Blocked accounts</h2><p class="muted">Review accounts you have blocked. Unblocking restores the possibility of seeing each other, but does not automatically recreate a follow.</p><div id="blocked-list" class="notice">Loading blocked accounts…</div></section>
@@ -194,11 +194,11 @@ $('#save-avatar').addEventListener('click',async()=>{
 
 async function loadProfile(user){
  currentUser=user;showProfile(true);$('#signed-in-as').textContent=user.email||'Signed-in member';
- const {data,error}=await supabase.from('profiles').select('display_name,username,country,bio,interests,is_discoverable,avatar_path').eq('id',user.id).single();
+ const {data,error}=await supabase.from('profiles').select('display_name,username,country,bio,interests,is_discoverable,is_private,avatar_path').eq('id',user.id).single();
  if(error){notice($('#profile-message'),'Your profile could not be loaded: '+error.message,true);return;}
  currentAvatarPath=data.avatar_path||null;
  if(!currentAvatarPath&&user.user_metadata?.avatar_choice==='avatar'&&user.user_metadata?.avatar_preset){currentAvatarPath=user.user_metadata.avatar_preset;const {error:avatarInitError}=await supabase.from('profiles').update({avatar_path:currentAvatarPath}).eq('id',user.id);if(avatarInitError)notice($('#profile-message'),'Your account is ready, but the avatar could not be saved yet. Please choose it below and save.',true);}
- await renderAvatar(currentAvatarPath);$('#display-name').value=data.display_name||user.user_metadata?.display_name||'';$('#username').value=data.username||'';$('#country').value=data.country||'';$('#bio').value=data.bio||'';$('#interests').value=(data.interests||[]).join(', ');$('#discoverable').checked=!!data.is_discoverable;
+ await renderAvatar(currentAvatarPath);$('#display-name').value=data.display_name||user.user_metadata?.display_name||'';$('#username').value=data.username||'';$('#country').value=data.country||'';$('#bio').value=data.bio||'';$('#interests').value=(data.interests||[]).join(', ');$('#discoverable').checked=!!data.is_discoverable;$('#private-account').checked=!!data.is_private;
  showProfile(true);await loadMemberAppeals(user);await loadBlockedAccounts(user);
  const requested=new URLSearchParams(location.search).get('next');
  if(requested){
@@ -299,7 +299,7 @@ $('#profile-form').addEventListener('submit',async e=>{
   }else if(selectedPreset){
    nextAvatarPath=selectedPreset;
   }
-  const payload={display_name:$('#display-name').value.trim(),username,country:$('#country').value.trim()||null,bio:$('#bio').value.trim(),interests,is_discoverable:$('#discoverable').checked,avatar_path:nextAvatarPath};
+  const payload={display_name:$('#display-name').value.trim(),username,country:$('#country').value.trim()||null,bio:$('#bio').value.trim(),interests,is_discoverable:$('#discoverable').checked,is_private:$('#private-account').checked,avatar_path:nextAvatarPath};
   if(!payload.display_name)throw new Error('Please enter your display name.');
   const {data:saved,error}=await supabase.from('profiles').update(payload).eq('id',user.id).select('id,avatar_path').maybeSingle();
   if(error)throw new Error('Profile save failed: '+error.message);
