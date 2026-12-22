@@ -18,15 +18,16 @@ import {createClient} from 'https://esm.sh/@supabase/supabase-js@2.57.0';
 import {avatarDataUrl} from './adventure-avatars.js';
 const supabase=createClient('https://fhjhbkbyglchiiunwohy.supabase.co','sb_publishable_hAnq_0mwuXZowP77K-xluA_yHRhlyhq',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const $=s=>document.querySelector(s),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let me=null,following=new Set(),peopleCache=new Map();
+let me=null,following=new Set(),pendingOutgoing=new Set(),peopleCache=new Map();
 function toast(t){const x=$('#toast');x.textContent=t;x.classList.remove('hidden');setTimeout(()=>x.classList.add('hidden'),2400)}
 function profileUrl(p){return './profile.html?id='+encodeURIComponent(p.id)}
-function personCard(p,mutual=0){const name=p.display_name||'Adventure member',avatar=avatarDataUrl(p.avatar_path);return '<article class="person"><a class="avatar" href="'+profileUrl(p)+'">'+(avatar?'<img src="'+esc(avatar)+'" alt="">':esc(name.trim().slice(0,1).toUpperCase()))+'</a><div class="detail"><strong>'+esc(name)+'</strong><div class="muted">'+(p.username?'@'+esc(p.username):'Adventure member')+(p.country?' · '+esc(p.country):'')+'</div>'+(mutual?'<div class="reason">'+mutual+' mutual connection'+(mutual===1?'':'s')+'</div>':'')+'</div><div class="person-actions"><button class="follow '+(following.has(p.id)?'on':'')+'" data-follow="'+esc(p.id)+'">'+(following.has(p.id)?'Following':'＋ Follow')+'</button><a class="view" href="'+profileUrl(p)+'">View profile</a></div></article>'}
+function personCard(p,mutual=0){const name=p.display_name||'Adventure member',avatar=avatarDataUrl(p.avatar_path);return '<article class="person"><a class="avatar" href="'+profileUrl(p)+'">'+(avatar?'<img src="'+esc(avatar)+'" alt="">':esc(name.trim().slice(0,1).toUpperCase()))+'</a><div class="detail"><strong>'+esc(name)+'</strong><div class="muted">'+(p.username?'@'+esc(p.username):'Adventure member')+(p.country?' · '+esc(p.country):'')+'</div>'+(mutual?'<div class="reason">'+mutual+' mutual connection'+(mutual===1?'':'s')+'</div>':'')+'</div><div class="person-actions"><button class="follow '+(following.has(p.id)?'on':'')+'" data-follow="'+esc(p.id)+'" '+(pendingOutgoing.has(p.id)?'disabled':'')+'>'+(following.has(p.id)?'Following':pendingOutgoing.has(p.id)?'Requested':'＋ Follow')+'</button><a class="view" href="'+profileUrl(p)+'">View profile</a></div></article>'}
 async function loadSuggestions(){
  const host=$('#suggestions');
  const {data:mine,error}=await supabase.from('follows').select('followed_id').eq('follower_id',me.id).limit(500);
  if(error){host.innerHTML='<div class="empty">Suggestions are temporarily unavailable.</div>';return}
  following=new Set((mine||[]).map(x=>x.followed_id));
+ const {data:pendingRows}=await supabase.from('follow_requests').select('target_id').eq('requester_id',me.id).eq('status','pending').limit(500);pendingOutgoing=new Set((pendingRows||[]).map(x=>x.target_id));
  const followedIds=[...following];
  let scores=new Map();
  if(followedIds.length){
@@ -81,11 +82,13 @@ async function searchPublicActivity(term,matchedPeople){
  host.innerHTML=items.length?items.slice(0,40).map(x=>'<article class="activity-item">'+x.html+'</article>').join(''):'<div class="empty">No matching public posts or activity found. Private or restricted content is not shown.</div>';
 }
 async function followToggle(id,button){
+ if(pendingOutgoing.has(id)){toast('Your follow request is waiting for approval.');return;}
  const was=following.has(id);button.disabled=true;
- const res=was?await supabase.from('follows').delete().eq('follower_id',me.id).eq('followed_id',id):await supabase.from('follows').insert({follower_id:me.id,followed_id:id});
- if(res.error){toast('Could not update follow. Please try again.');button.disabled=false;return}
- if(was)following.delete(id);else following.add(id);
- button.classList.toggle('on',!was);button.textContent=was?'＋ Follow':'Following';button.disabled=false;toast(was?'You unfollowed this member.':'You are now following this member.');
+ if(was){const {error}=await supabase.from('follows').delete().eq('follower_id',me.id).eq('followed_id',id);if(error){toast('Could not unfollow this member.');button.disabled=false;return;}following.delete(id);button.classList.remove('on');button.textContent='＋ Follow';button.disabled=false;toast('You unfollowed this member.');return;}
+ const {data,error}=await supabase.rpc('request_follow',{p_target_id:id});
+ if(error){toast(error.message||'Could not follow this member.');button.disabled=false;return;}
+ if(data==='request_sent'||data==='request_pending'){pendingOutgoing.add(id);button.textContent='Requested';button.disabled=true;toast(data==='request_sent'?'Follow request sent.':'Your request is already waiting for approval.');}
+ else{following.add(id);button.classList.add('on');button.textContent='Following';button.disabled=false;toast('You are now following this member.');}
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-follow]');if(b)followToggle(b.dataset.follow,b)});
 $('#search-form').addEventListener('submit',e=>{e.preventDefault();searchPeople($('#people-search').value)});
