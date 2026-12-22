@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101114">
+<title>Find People · Adventure</title>
+<link rel="stylesheet" href="./adventure-theme.css"><script defer src="./adventure-theme.js"></script><script defer src="./adventure-language.js"></script>
+<style>
+:root{--bg:#f5f5f4;--card:#fff;--ink:#171717;--muted:#737373;--line:#e8e8e8;--gold:#d5a638;--dark:#151515}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,sans-serif;padding-bottom:90px}a{color:inherit;text-decoration:none}button,input{font:inherit}.wrap{width:min(100% - 24px,920px);margin:22px auto}.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}.brand{font-size:24px;font-weight:900;letter-spacing:-1px}.brand span{color:var(--gold)}.top a:last-child{font-size:13px;font-weight:750}.hero{padding:22px;border-radius:18px;background:linear-gradient(115deg,#151515,#34302a);color:white;margin-bottom:16px}.hero h1{margin:0 0 5px;font-size:clamp(25px,5vw,34px)}.hero p{margin:0;color:#ddd}.card{background:var(--card);border:1px solid var(--line);border-radius:17px;padding:17px;margin-bottom:14px}.searchrow{display:flex;gap:9px}.searchrow input{min-width:0;flex:1;padding:13px 14px;border:1px solid var(--line);border-radius:12px;background:#fff}.searchrow button,.follow{border:0;border-radius:11px;padding:11px 15px;background:#171717;color:white;font-weight:800;cursor:pointer}.sectionhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}.sectionhead h2{font-size:18px;margin:0}.sectionhead small{color:var(--muted)}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.person{border:1px solid var(--line);border-radius:14px;padding:13px;display:flex;gap:11px;align-items:center;min-width:0}.avatar{width:48px;height:48px;flex:0 0 48px;border-radius:50%;background:#eee;display:grid;place-items:center;font-weight:850;overflow:hidden}.avatar img{width:100%;height:100%;object-fit:cover}.detail{min-width:0;flex:1}.detail strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.muted{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.reason{font-size:11px;color:#98701d;margin-top:3px}.person-actions{display:flex;flex-direction:column;gap:6px}.follow{font-size:12px;padding:8px 10px;white-space:nowrap}.follow.on{background:#f4f1e8;color:#55451e;border:1px solid #e7dcc0}.view{font-size:11px;font-weight:750;text-align:center;color:#555}.empty{grid-column:1/-1;padding:22px;text-align:center;color:var(--muted);border:1px dashed #ddd;border-radius:12px}.status{font-size:12px;color:var(--muted);margin-top:9px;min-height:18px}.hidden{display:none!important}.toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#171717;color:white;padding:11px 15px;border-radius:12px;z-index:1000;font-size:13px;max-width:90vw}@media(max-width:560px){.wrap{margin:12px auto}.grid{grid-template-columns:1fr}.card{padding:13px}.person{padding:11px}} 
+</style></head><body><main class="wrap">
+<div class="top"><a class="brand" href="./index.html">adventure<span>.</span></a><a href="./profile.html">My profile ↗</a></div>
+<section class="hero"><h1>Find your people.</h1><p>Search Adventure members, discover friends of friends and follow people you want to keep up with.</p></section>
+<section class="card"><form id="search-form" class="searchrow"><input id="people-search" type="search" maxlength="80" placeholder="Search by name or @username…" autocomplete="off" aria-label="Search people"><button type="submit">Search</button></form><div id="search-status" class="status" role="status"></div></section>
+<section class="card"><div class="sectionhead"><h2>People you may know</h2><small id="mutual-caption">Friends of people you follow</small></div><div id="suggestions" class="grid"><div class="empty">Finding people…</div></div></section>
+<section class="card"><div class="sectionhead"><h2>Search results</h2><small id="result-count"></small></div><div id="results" class="grid"><div class="empty">Search for a name or username above.</div></div></section>
+</main><div id="toast" class="toast hidden" role="status"></div>
+<script type="module">
+import {createClient} from 'https://esm.sh/@supabase/supabase-js@2.57.0';
+import {avatarDataUrl} from './adventure-avatars.js';
+const supabase=createClient('https://fhjhbkbyglchiiunwohy.supabase.co','sb_publishable_hAnq_0mwuXZowP77K-xluA_yHRhlyhq',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+const $=s=>document.querySelector(s),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let me=null,following=new Set(),peopleCache=new Map();
+function toast(t){const x=$('#toast');x.textContent=t;x.classList.remove('hidden');setTimeout(()=>x.classList.add('hidden'),2400)}
+function profileUrl(p){return './profile.html?id='+encodeURIComponent(p.id)}
+function personCard(p,mutual=0){const name=p.display_name||'Adventure member',avatar=avatarDataUrl(p.avatar_path);return '<article class="person"><a class="avatar" href="'+profileUrl(p)+'">'+(avatar?'<img src="'+esc(avatar)+'" alt="">':esc(name.trim().slice(0,1).toUpperCase()))+'</a><div class="detail"><strong>'+esc(name)+'</strong><div class="muted">'+(p.username?'@'+esc(p.username):'Adventure member')+(p.country?' · '+esc(p.country):'')+'</div>'+(mutual?'<div class="reason">'+mutual+' mutual connection'+(mutual===1?'':'s')+'</div>':'')+'</div><div class="person-actions"><button class="follow '+(following.has(p.id)?'on':'')+'" data-follow="'+esc(p.id)+'">'+(following.has(p.id)?'Following':'＋ Follow')+'</button><a class="view" href="'+profileUrl(p)+'">View profile</a></div></article>'}
+async function loadSuggestions(){
+ const host=$('#suggestions');
+ const {data:mine,error}=await supabase.from('follows').select('followed_id').eq('follower_id',me.id).limit(500);
+ if(error){host.innerHTML='<div class="empty">Suggestions are temporarily unavailable.</div>';return}
+ following=new Set((mine||[]).map(x=>x.followed_id));
+ const followedIds=[...following];
+ let scores=new Map();
+ if(followedIds.length){
+  const {data:edges}=await supabase.from('follows').select('followed_id').in('follower_id',followedIds).limit(1500);
+  for(const e of edges||[]){if(e.followed_id!==me.id&&!following.has(e.followed_id))scores.set(e.followed_id,(scores.get(e.followed_id)||0)+1)}
+ }
+ let ids=[...scores.keys()].sort((a,b)=>scores.get(b)-scores.get(a)).slice(0,30);
+ let rows=[];
+ if(ids.length){const {data}=await supabase.from('profiles').select('id,username,display_name,country,avatar_path,is_discoverable').in('id',ids).eq('is_discoverable',true);rows=data||[];}
+ if(rows.length){rows.sort((a,b)=>(scores.get(b.id)||0)-(scores.get(a.id)||0));$('#mutual-caption').textContent='Ranked by mutual connections';}
+ else{
+  const {data}=await supabase.from('profiles').select('id,username,display_name,country,avatar_path,is_discoverable').eq('is_discoverable',true).neq('id',me.id).order('created_at',{ascending:false}).limit(12);
+  rows=(data||[]).filter(p=>!following.has(p.id));$('#mutual-caption').textContent=followedIds.length?'More people to discover':'New Adventurers to discover';
+ }
+ peopleCache=new Map(rows.map(p=>[p.id,p]));
+ host.innerHTML=rows.length?rows.map(p=>personCard(p,scores.get(p.id)||0)).join(''):'<div class="empty">No suggestions yet. Try searching for someone by name or username.</div>';
+}
+async function searchPeople(q){
+ const host=$('#results');$('#search-status').textContent='Searching…';
+ if(!q.trim()){host.innerHTML='<div class="empty">Enter a name or username to search.</div>';$('#search-status').textContent='';return}
+ const term=q.trim().replace(/[,%()]/g,' ').slice(0,80);
+ const pattern='%'+term+'%';
+ const {data,error}=await supabase.from('profiles').select('id,username,display_name,country,avatar_path,is_discoverable').eq('is_discoverable',true).neq('id',me.id).or('display_name.ilike.'+pattern+',username.ilike.'+pattern).order('display_name',{ascending:true}).limit(40);
+ if(error){host.innerHTML='<div class="empty">Search is temporarily unavailable. Please try again.</div>';$('#search-status').textContent='';return}
+ const rows=(data||[]);rows.forEach(p=>peopleCache.set(p.id,p));
+ host.innerHTML=rows.length?rows.map(p=>personCard(p)).join(''):'<div class="empty">No discoverable profiles matched that search.</div>';
+ $('#result-count').textContent=rows.length+' found';$('#search-status').textContent='Search by display name or username.';
+}
+async function followToggle(id,button){
+ const was=following.has(id);button.disabled=true;
+ const res=was?await supabase.from('follows').delete().eq('follower_id',me.id).eq('followed_id',id):await supabase.from('follows').insert({follower_id:me.id,followed_id:id});
+ if(res.error){toast('Could not update follow. Please try again.');button.disabled=false;return}
+ if(was)following.delete(id);else following.add(id);
+ button.classList.toggle('on',!was);button.textContent=was?'＋ Follow':'Following';button.disabled=false;toast(was?'You unfollowed this member.':'You are now following this member.');
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-follow]');if(b)followToggle(b.dataset.follow,b)});
+$('#search-form').addEventListener('submit',e=>{e.preventDefault();searchPeople($('#people-search').value)});
+(async()=>{const {data:{session}}=await supabase.auth.getSession();me=session?.user;if(!me){$('#suggestions').innerHTML='<div class="empty">Sign in to discover people and follow members. <a href="./account.html"><strong>Sign in ↗</strong></a></div>';$('#search-status').textContent='Sign in is required to search member profiles.';return}await loadSuggestions()})();
+</script>
+</body></html>
