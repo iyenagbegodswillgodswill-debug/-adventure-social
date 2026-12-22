@@ -95,7 +95,7 @@ body{padding-bottom:calc(88px + env(safe-area-inset-bottom))!important}
   <div class="row" style="margin:0 0 16px"><button class="secondary" id="save-avatar" type="button">Save profile picture</button><span class="muted" style="margin:0">JPG, PNG or WebP · up to 5 MB</span></div>
 
   <div class="field"><label for="display-name">Display name</label><input id="display-name" maxlength="80" required></div>
-  <div class="field"><label for="username">Username</label><input id="username" maxlength="24" pattern="[a-z0-9_]{3,24}" placeholder="e.g. ama_explores"><small class="muted">3–24 characters: lowercase letters, numbers or underscores.</small></div>
+  <div class="field"><label for="username">Username</label><input id="username" maxlength="30" autocomplete="nickname" autocapitalize="none" spellcheck="false" placeholder="Choose your username"><small class="muted">2–30 characters. Letters, numbers, dots, underscores and hyphens. Your username is saved to your profile.</small></div>
   <div class="field"><label for="country">Country</label><input id="country" maxlength="80" placeholder="e.g. Ghana"></div>
   <div class="field"><label for="bio">About you</label><textarea id="bio" maxlength="280" placeholder="Tell the community a little about yourself."></textarea><small class="muted">Up to 280 characters.</small></div>
   <div class="field"><label for="interests">Interests</label><input id="interests" maxlength="300" placeholder="Culture, travel, music"><small class="muted">Separate interests with commas. Up to 10.</small></div>
@@ -198,7 +198,7 @@ async function loadProfile(user){
  if(error){notice($('#profile-message'),'Your profile could not be loaded: '+error.message,true);return;}
  currentAvatarPath=data.avatar_path||null;
  if(!currentAvatarPath&&user.user_metadata?.avatar_choice==='avatar'&&user.user_metadata?.avatar_preset){currentAvatarPath=user.user_metadata.avatar_preset;const {error:avatarInitError}=await supabase.from('profiles').update({avatar_path:currentAvatarPath}).eq('id',user.id);if(avatarInitError)notice($('#profile-message'),'Your account is ready, but the avatar could not be saved yet. Please choose it below and save.',true);}
- await renderAvatar(currentAvatarPath);$('#display-name').value=data.display_name||user.user_metadata?.display_name||'';$('#username').value=data.username||'';$('#country').value=data.country||'';$('#bio').value=data.bio||'';$('#interests').value=(data.interests||[]).join(', ');$('#discoverable').checked=!!data.is_discoverable;$('#private-account').checked=!!data.is_private;
+ try{await renderAvatar(currentAvatarPath);}catch(avatarLoadError){console.warn('Saved avatar preview could not be loaded:',avatarLoadError);notice($('#profile-message'),'Your profile details loaded. Your saved photo could not be previewed, but you can choose and save it again.',true);}$('#display-name').value=data.display_name||user.user_metadata?.display_name||'';$('#username').value=data.username||'';$('#country').value=data.country||'';$('#bio').value=data.bio||'';$('#interests').value=(data.interests||[]).join(', ');$('#discoverable').checked=!!data.is_discoverable;$('#private-account').checked=!!data.is_private;
  showProfile(true);await loadMemberAppeals(user);await loadBlockedAccounts(user);
  const requested=new URLSearchParams(location.search).get('next');
  if(requested){
@@ -284,8 +284,8 @@ $('#profile-form').addEventListener('submit',async e=>{
  try{
   const interests=$('#interests').value.split(',').map(x=>x.trim()).filter(Boolean);
   if(interests.length>10)throw new Error('Please choose no more than 10 interests.');
-  const username=$('#username').value.trim().toLowerCase()||null;
-  if(username&&!/^[a-z0-9_]{3,24}$/.test(username))throw new Error('Username must be 3–24 characters using lowercase letters, numbers or underscores.');
+  const username=$('#username').value.trim()||null;
+  if(username&&!/^[A-Za-z0-9._-]{2,30}$/.test(username))throw new Error('Username must be 2–30 characters using letters, numbers, dots, underscores or hyphens.');
   const {data:{user},error:authError}=await supabase.auth.getUser();
   if(authError||!user||user.id!==currentUser.id)throw authError||new Error('Your sign-in session has expired. Please sign in again.');
   let nextAvatarPath=currentAvatarPath;
