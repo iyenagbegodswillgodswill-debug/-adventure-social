@@ -158,3 +158,12 @@ This is the running record of Adventure work, decisions and remaining tasks. Sta
 ## Working rule
 
 Keep this checklist updated whenever a feature is changed. Mark an item **Done** only after its source implementation is checked; mark it **Verified live** only after deployment and real browser behaviour are confirmed. Keep unfinished parts visible rather than quietly treating prototypes as completed features.
+
+
+## Platform-wide Adventure branding
+
+- [x] Added a shared media watermark overlay to pages using the Adventure theme script. Eligible photos, uploaded videos, canvas previews and supported YouTube/Vimeo player frames show a small gold Adventure logo and name while visible on screen.
+- [x] Enabled the shared branding script on the separate Worldwide Music discovery page.
+- [ ] Audit remaining standalone pages and any embedded media surfaces that do not load the shared theme script.
+- [ ] Verify overlays do not cover playback controls, avatars, or important image content on desktop and mobile.
+- [ ] Extend actual file-export/download watermarking to every supported Adventure-owned download flow; third-party embedded streams remain subject to publisher restrictions.
