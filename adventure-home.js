@@ -1,5 +1,5 @@
 (() => {
-  if (location.pathname.endsWith('/index.html') || location.pathname === '/' || document.getElementById('adventure-home-return')) return;
+  if (location.pathname.endsWith('/index.html') || location.pathname === '/' || location.pathname.endsWith('/-adventure-social/') || document.getElementById('adventure-home-return')) return;
   const style = document.createElement('style');
   style.textContent = `
     #adventure-home-return{position:fixed;left:16px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:99999;display:flex;align-items:center;gap:9px;padding:12px 17px;border:1px solid rgba(255,255,255,.22);border-radius:999px;background:var(--accent,#d5a62e);color:#111;text-decoration:none;font:700 14px/1 system-ui,-apple-system,sans-serif;box-shadow:0 5px 22px rgba(0,0,0,.28);transition:transform .18s ease}
