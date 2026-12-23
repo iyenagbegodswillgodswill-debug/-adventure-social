@@ -27,7 +27,9 @@ async function loadSuggestions(){
  const {data:mine,error}=await supabase.from('follows').select('followed_id').eq('follower_id',me.id).limit(500);
  if(error){host.innerHTML='<div class="empty">Suggestions are temporarily unavailable.</div>';return}
  following=new Set((mine||[]).map(x=>x.followed_id));
- const {data:reverseRows}=await supabase.from('follows').select('follower_id').eq('followed_id',me.id).limit(500);\n friends=new Set((reverseRows||[]).filter(x=>following.has(x.follower_id)).map(x=>x.follower_id));\n const {data:pendingRows}=await supabase.from('follow_requests').select('target_id').eq('requester_id',me.id).eq('status','pending').limit(500);pendingOutgoing=new Set((pendingRows||[]).map(x=>x.target_id));
+ const {data:reverseRows}=await supabase.from('follows').select('follower_id').eq('followed_id',me.id).limit(500);
+ friends=new Set((reverseRows||[]).filter(x=>following.has(x.follower_id)).map(x=>x.follower_id));
+ const {data:pendingRows}=await supabase.from('follow_requests').select('target_id').eq('requester_id',me.id).eq('status','pending').limit(500);pendingOutgoing=new Set((pendingRows||[]).map(x=>x.target_id));
  const followedIds=[...following];
  let scores=new Map();
  if(followedIds.length){
@@ -39,8 +41,8 @@ async function loadSuggestions(){
  if(ids.length){const {data}=await supabase.from('profiles').select('id,username,display_name,country,avatar_path,is_discoverable').in('id',ids).eq('is_discoverable',true);rows=data||[];}
  if(rows.length){rows.sort((a,b)=>(scores.get(b.id)||0)-(scores.get(a.id)||0));$('#mutual-caption').textContent='Suggested from your connections';}
  else{
-  const {data}=await supabase.from('profiles').select('id,username,display_name,country,avatar_path,is_discoverable').eq('is_discoverable',true).neq('id',me.id).order('created_at',{ascending:false}).limit(12);
-  rows=(data||[]).filter(p=>!following.has(p.id));$('#mutual-caption').textContent=followedIds.length?'More people to discover':'New Adventurers to discover';
+  const {data}=await supabase.from('profiles').select('id,username,display_name,country,avatar_path,is_discoverable').eq('is_discoverable',true).neq('id',me.id).order('created_at',{ascending:false}).limit(50);
+  rows=(data||[]).filter(p=>!friends.has(p.id));$('#mutual-caption').textContent='Showing discoverable members';
  }
  peopleCache=new Map(rows.map(p=>[p.id,p]));
  host.innerHTML=rows.length?rows.map(p=>personCard(p,scores.get(p.id)||0)).join(''):'<div class="empty">No members to show yet. Try searching by name or username.</div>';
@@ -82,13 +84,14 @@ async function searchPublicActivity(term,matchedPeople){
  host.innerHTML=items.length?items.slice(0,40).map(x=>'<article class="activity-item">'+x.html+'</article>').join(''):'<div class="empty">No matching public posts or activity found. Private or restricted content is not shown.</div>';
 }
 async function followToggle(id,button){
- if(friends.has(id)){toast('You are already friends.');return;}\n if(pendingOutgoing.has(id)){toast('Your friend request is waiting for approval.');return;}
- const was=following.has(id);button.disabled=true;
- if(was){const {error}=await supabase.from('follows').delete().eq('follower_id',me.id).eq('followed_id',id);if(error){toast('Could not unfollow this member.');button.disabled=false;return;}following.delete(id);button.classList.remove('on');button.textContent='＋ Follow';button.disabled=false;toast('Friend connection removed.');return;}
+ if(friends.has(id)){toast('You are already friends.');return;}
+ if(pendingOutgoing.has(id)){toast('Your friend request is waiting for approval.');return;}
+ button.disabled=true;
  const {data,error}=await supabase.rpc('request_follow',{p_target_id:id});
  if(error){toast(error.message||'Could not follow this member.');button.disabled=false;return;}
- if(data==='request_sent'||data==='request_pending'){pendingOutgoing.add(id);button.textContent='Requested';button.disabled=true;toast(data==='request_sent'?'Follow request sent.':'Your request is already waiting for approval.');}
- else{following.add(id);button.classList.add('on');button.textContent='Following';button.disabled=false;toast('You are now following this member.');}
+ if(data==='request_sent'||data==='request_pending'){pendingOutgoing.add(id);button.textContent='Request sent';button.disabled=true;toast(data==='request_sent'?'Friend request sent. They must accept before you become friends.':'Your friend request is already waiting for approval.');}
+ else if(data==='already_friends'){friends.add(id);button.classList.add('on');button.textContent='✓ Friends';button.disabled=true;}
+ else{pendingOutgoing.add(id);button.textContent='Request sent';button.disabled=true;toast('Friend request sent.');}
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-follow]');if(b)followToggle(b.dataset.follow,b)});
 $('#search-form').addEventListener('submit',e=>{e.preventDefault();searchPeople($('#people-search').value)});
