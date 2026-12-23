@@ -193,6 +193,20 @@ main{color:var(--ink)}.intro p,.heading small,.feed-topline span,.post-author sm
   ]
 }
 </script>
+<style id="adventure-compact-mobile-navigation">
+@media(max-width:650px){
+  .adventure-nav{min-height:56px!important;padding:4px max(8px,env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))!important;gap:2px!important}
+  .adventure-nav .nav-item{padding:2px 0!important;gap:2px!important}
+  .adventure-nav .nav-item .nav-icon{height:21px!important}
+  .adventure-nav .nav-icon svg{width:20px!important;height:20px!important}
+  .adventure-nav .nav-item .nav-label{font-size:9px!important;line-height:1!important}
+  .adventure-nav .nav-create{width:38px!important;height:36px!important;flex:0 0 38px!important;border-radius:11px!important;box-shadow:0 2px 8px #0003!important}
+  .adventure-nav .nav-create svg{width:21px!important;height:21px!important}
+  body{padding-bottom:calc(66px + env(safe-area-inset-bottom))!important}
+  [data-adventure-language-ui]{top:76px!important;right:10px!important;max-width:185px!important;min-height:34px!important;padding:4px 8px!important;font-size:11px!important;gap:5px!important}
+  [data-adventure-language-picker]{width:108px!important;max-width:108px!important;font-size:11px!important}
+}
+</style>
 </head>
 <body><a class="skip-link" href="#main">Skip to content</a><div class="app">
 <header><div class="top"><div><div class="brand">adventure<span>.</span></div><div class="tag">Your world. Your adventure.</div></div><div class="actions"><a class="icon" href="./settings.html" aria-label="Settings" title="Settings" style="display:grid;place-items:center;text-decoration:none">⚙</a><a class="icon" href="./movies.html" aria-label="Movies" title="Adventure Movies" style="display:grid;place-items:center;text-decoration:none;width:auto;min-width:76px;padding:0 10px;border-radius:999px;font-size:13px;font-weight:800">🎬 Movies</a><button class="icon" id="appearance-open" type="button" aria-label="Personalise colours" title="Personalise colours">◐</button><button class="icon" aria-label="Search" onclick="document.querySelector('#search').focus()">⌕</button><a class="icon" href="./account.html" aria-label="Member sign in" title="Member sign in" style="display:grid;place-items:center;text-decoration:none">♙</a><button class="icon" id="install-app" aria-label="Install Adventure" title="Install Adventure">↓</button><a class="icon" href="./notifications.html" aria-label="Notifications" title="Notifications" style="display:grid;place-items:center;text-decoration:none">♧</a></div></div>
