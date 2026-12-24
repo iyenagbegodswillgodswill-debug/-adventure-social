@@ -1,4 +1,4 @@
-const CACHE_NAME = "adventure-preview-v53";
+const CACHE_NAME = "adventure-preview-v54";
 const APP_SHELL = [
   "./adventure-auth-guard.js",
   "./adventure-avatars.js",
@@ -34,7 +34,8 @@ const APP_SHELL = [
 self.addEventListener("install", event => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then(cache => cache.addAll(APP_SHELL))
+      // One missing optional shell file must not prevent the whole app update.
+      .then(cache => Promise.allSettled(APP_SHELL.map(path => cache.add(path))))
       .then(() => self.skipWaiting())
   );
 });
@@ -54,10 +55,24 @@ self.addEventListener("fetch", event => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
-  if (event.request.mode === "navigate") {
-    event.respondWith(
-      fetch(event.request).catch(async () => (await caches.match(event.request, { ignoreSearch: true })) || caches.match("./index.html"))
-    );
+  const isAppCode = /\\.(?:js|mjs|css|html)$/i.test(url.pathname);
+
+  // Always prefer the latest page and app code. Fall back to the last good
+  // cached copy only when the network is unavailable.
+  if (event.request.mode === "navigate" || isAppCode) {
+    event.respondWith((async () => {
+      try {
+        const response = await fetch(event.request);
+        if (response && response.ok) {
+          const cache = await caches.open(CACHE_NAME);
+          await cache.put(event.request, response.clone());
+        }
+        return response;
+      } catch (_) {
+        return (await caches.match(event.request, { ignoreSearch: true })) ||
+          (event.request.mode === "navigate" ? await caches.match("./index.html") : Response.error());
+      }
+    })());
     return;
   }
 
