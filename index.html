@@ -388,7 +388,9 @@ function render(){
  document.querySelector('.preview-note').classList.toggle('hidden',liveMode);
 }
 async function loadDirectory(){
- const {data:{session}}=await supabase.auth.getSession();currentUser=session?.user||null;
+ const sessionResult=await getAdventureSessionSafe();
+ const session=adventureAuthReady?adventureAuthSession:sessionResult?.data?.session;
+ currentUser=session?.user||null;
  const {data,error}=await supabase.from('profiles').select('id,username,display_name,bio,country,interests').eq('is_discoverable',true).order('created_at',{ascending:false}).limit(60);
  if(!error&&data&&data.length){
   liveMode=true;const ids=data.map(p=>p.id);const {data:badges}=await supabase.from('profile_verifications').select('user_id,badge_type').in('user_id',ids);const badgeMap=new Map((badges||[]).map(b=>[b.user_id,b.badge_type]));profiles=data.map(p=>({...p,badge_type:badgeMap.get(p.id)||null})).filter(p=>!currentUser||p.id!==currentUser.id);
@@ -750,7 +752,10 @@ async function loadFeed(){
   setTimeout(()=>{if(requestId===feedLoadSequence)loadFeed();},1500);
   return;
  }
- currentUser=sessionResult?.data?.session?.user||null;
+ // Auth events can arrive while getSession() is resolving. Prefer the newest event snapshot
+ // so an older null result cannot overwrite a restored signed-in member.
+ const resolvedSession=adventureAuthReady?adventureAuthSession:sessionResult?.data?.session;
+ currentUser=resolvedSession?.user||null;
  feedCanInteract=false;
  guest.classList.toggle('hidden',!!currentUser);
  composer.classList.toggle('hidden',!currentUser);
