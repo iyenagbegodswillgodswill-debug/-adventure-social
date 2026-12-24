@@ -776,7 +776,8 @@ Product decision confirmed 2026-12-24:
 - [x] Feed videos retain inline controls/autoplay behavior and now have an explicit full-screen viewer action.
 - [x] Expanded the native file picker accept hint to image/* and video/* so mobile photo libraries expose a wider range of compatible media; the existing supported MIME checks, 8 MB photo limit and 50 MB video limit remain enforced; Feed video duration is now capped at 10 minutes.
 - [x] Confirmed the private adventure-post-media bucket allows JPEG/PNG/WebP/HEIC/HEIF and MP4/WebM/QuickTime up to 50 MB. The Feed client accepts videos up to 10 minutes, but the 50 MB bucket cap still applies. Confirmed Storage upload policy requires an existing owned post row and an eligible active member; no RLS or bucket policy was changed.
-- [ ] User-reported video upload failure still needs a real iPhone/Android upload attempt and the exact on-screen error if it persists. The code already displays Supabase upload errors; source inspection alone cannot establish successful device upload.
+- [x] Fixed the database-side cause of the Feed media insert rejection: `posts_media_metadata_check` previously capped videos at 25 MB / 60 seconds and rejected QuickTime/MOV plus HEIC/HEIF images. The validated constraint now permits videos up to 50 MB / 600 seconds (MP4/WebM/QuickTime) and HEIC/HEIF images, matching the Feed client and private bucket limits. No rows or RLS policies were changed.
+- [ ] Retry a real iPhone/Android gallery upload; successful insertion is verified at the constraint level, but end-to-end upload/playback still needs device testing.
 - [ ] Verify full-screen photo/video playback, uploads from phone gallery, preview, publication, signed playback and visibility using two real member accounts.
 - Original media-viewer implementation commit: b05d3c4671f8e014be1fc6d173a8c458f5306b52.
 - Feed video duration increase commit: 88c71e1028cd55fe0b2bf8395a58cd790b6f14c3.
