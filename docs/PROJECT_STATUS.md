@@ -60,6 +60,16 @@ Last updated: 2026-11-25 (release-readiness source audit)
 - [ ] Complete authenticated owner, ordinary-member and anonymous end-to-end browser tests.
 - [ ] Finalise legal Terms and Privacy details before launch.
 
+## Messaging experience — WhatsApp-inspired refresh (2026-12-24)
+
+- [x] Preserved the existing private messaging backend and direct-message data model.
+- [x] Refined the chat list with a clear Chats heading, New chat shortcut, local conversation search, member search, latest-message previews and compact timestamps.
+- [x] Kept voice-note recording and playback, voice-to-text, AI writing assist, personal chat wallpapers, reporting/blocking and existing audio/video call flows.
+- [x] On phones, opening a conversation now uses the full-screen chat layout and hides the five-tab navigation and floating notification shortcut so they do not cover the message composer.
+- [x] No database schema, RLS, storage policy, authentication, call signalling or existing message workflow was changed.
+- [ ] Still required: live two-member testing for chat search, new conversations, realtime delivery, voice notes, audio/video calls, mobile keyboard/safe-area behaviour and signed-in/signed-out access.
+- [ ] Read receipts, delivered ticks, online/last-seen presence, media/file attachments, group chats and message edit/delete/reactions are not claimed as implemented; these require separate backend/product work and testing before they can be promised.
+
 ## Deployment and release
 - [x] GitHub Pages configured from `main` / root.
 - [x] Latest known deployment run `45491662650` succeeded for commit `312339308f868897003d61c743f4538ae2fbc66e`.
