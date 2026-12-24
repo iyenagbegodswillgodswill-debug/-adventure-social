@@ -20,4 +20,9 @@ document.querySelectorAll('.adventure-nav').forEach(n=>n.remove());
 const nav=document.createElement('nav');nav.className='adv-unified-nav';nav.setAttribute('aria-label','Main Adventure navigation');
 nav.innerHTML=links.map(([key,label,url])=>'<a class="adv-nav-item '+(active===key?'is-active':'')+'" href="'+url+'" '+(active===key?'aria-current="page"':'')+'><span class="adv-nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true">'+icon[key]+'</svg></span><span>'+label+'</span></a>').join('');
 document.body.appendChild(nav);
+if(file!=='notifications.html'){
+ const alerts=document.createElement('a');alerts.className='adv-alert-shortcut';alerts.href='./notifications.html';alerts.setAttribute('aria-label','Notifications and activity');alerts.title='Notifications and activity';
+ alerts.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>';
+ document.body.appendChild(alerts);
+}
 })();
