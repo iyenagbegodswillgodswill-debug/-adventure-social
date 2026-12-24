@@ -454,6 +454,8 @@ $('#ai-write-assist').addEventListener('click',async()=>{
  finally{button.disabled=false;}
 });
 
+$('#message-body').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('#message-form').requestSubmit();}});
+$('#message-body').addEventListener('input',()=>{const box=$('#message-body');box.style.height='auto';box.style.height=Math.min(box.scrollHeight,120)+'px';});
 $('#message-form').addEventListener('submit',async e=>{
  e.preventDefault();
  const body=$('#message-body').value.trim();
@@ -485,7 +487,7 @@ $('#message-form').addEventListener('submit',async e=>{
   }
   const {error}=await supabase.from('direct_messages').insert(payload);
   if(error)throw new Error('Message was rejected: '+error.message);
-  $('#message-body').value='';clearVoice();
+  $('#message-body').value='';$('#message-body').style.height='auto';clearVoice();
   await loadMessages();await loadConversations();
  }catch(err){
   if(uploadedPath)await supabase.storage.from('adventure-voice').remove([uploadedPath]).catch(()=>{});
