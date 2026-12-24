@@ -57,3 +57,27 @@ This document records the safe integration approach and the initial Feed source 
 ## Non-negotiable acceptance test
 
 A change is not complete merely because a new card appears in Feed. The original feature must still work exactly as before, private/restricted content must remain private, and the Feed must show only eligible public content without creating duplicate underlying records.
+## Source audit — additional feature findings (2026-12-24)
+
+| Feature | Existing source/workflow observed | Feed status | Safe next step |
+| --- | --- | --- | --- |
+| Movies | `movie_catalog` displays only `status=published` and `access_mode=free`; member uploads are stored in private `adventure-movies` storage and inserted as `status=pending` after rights confirmation. | Partial: Feed currently includes curated movie/channel embeds and music videos, but no verified read path for approved member-uploaded movie_catalog entries. | Add read-only cards for published/free catalogue entries only, linking to Movies. Never surface pending submissions or expose private storage paths; use signed URLs only if preview playback is required and approved. |
+| Art House | Export/share creates one public image `posts` row with `media_type=image` and uploads the PNG to `adventure-post-media`. | Already integrated through the main posts Feed. | Preserve this exact workflow; do not create a second Art House feed record. Test its existing post and image upload together. |
+| Photo Studio | Browser-only editing; note states the photo is not uploaded. Save exports an edited copy to the user's device. | No public Feed item by design. | Keep private local editing unchanged. If sharing is later desired, make it an explicit user action that uses the existing Feed composer, not automatic upload. |
+| Game Center | Current page is a self-contained in-page game experience; no Supabase writes or score/achievement persistence found in inspected source. | No persistent public activity source verified. | Do not invent game activity or claim achievements. Consider a user-initiated share card only if an actual game result/share flow exists and user confirms it. |
+| Explore — Communities | Public community query requires `status=active` and `visibility=public`; submissions are inserted with `status=pending`. | Not yet shown as Feed cards. | Potentially add public active community discovery cards, never pending/private communities. Confirm canonical community detail route before implementation. |
+| Explore — Businesses | Business directory query requires `status=verified`; submissions are inserted with `status=pending`. | Not yet shown as Feed cards. | Potentially add verified business cards only, linking to the business destination. Never show pending submissions. |
+| Explore — Events | Feed already reads `adventure_events` where `status=published`; Explore displays future published events. New submissions are pending. | Already partially integrated. | Keep current Feed integration; check whether the current Feed card covers all useful public event fields and links to the event detail destination. |
+| People / profiles | People page reads discoverable profiles and public posts; it also searches active listings, approved music, published events and approved Studio tracks. | Profiles are discoverable through People; no verified profile activity-card integration beyond public posts. | Do not turn follows, private profile details or relationship changes into public Feed events. Only add explicit public profile milestones if the product already supports them. |
+
+### Audit cautions
+
+- Movie catalogue cards are the clearest missing integration candidate, but the card renderer and media URL handling must be checked against the existing Feed's HTML escaping, ordering, filter and click behavior before any code change.
+- Communities and verified businesses have safe public eligibility filters in Explore, but their canonical detail routes and any existing Feed presentation must be verified before implementation.
+- Game Center currently has no backend activity record in the inspected page. No fabricated activity should be added.
+- Photo Studio is intentionally private/local. Preserve that privacy model.
+- Art House already publishes directly to the main Feed. Preserve it exactly; do not add a second feed adapter for the same artwork.
+
+## Next implementation gate
+
+Before changing `index.html`, capture its current blob SHA and prepare a narrowly scoped additive change. Add one source at a time, beginning with published/free movie catalogue cards only after confirming the Feed's existing card composition, escaping helpers, category filters and destination route. Then run static checks and compare the original feature files to confirm they remain unchanged. Do not change backend policies or tables.
