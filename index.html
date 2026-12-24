@@ -728,7 +728,10 @@ async function loadFeedComposerAvatar(){
  }catch(error){console.warn('Composer profile picture could not be loaded:',error);}
 }
 let feedLoadSequence=0;
+let lastFeedLoadStartedAt=0;
+let adventureHiddenAt=0;
 async function loadFeed(){
+ lastFeedLoadStartedAt=Date.now();
  const requestId=++feedLoadSequence;
  const guest=document.querySelector('#feed-guest'),composer=document.querySelector('#feed-post-form'),host=document.querySelector('#feed-list'),feedMessage=document.querySelector('#feed-message');
  host.innerHTML='<div class="feed-note">Loading the latest posts…</div>';
@@ -929,6 +932,23 @@ document.querySelectorAll('[data-feed-filter]').forEach(b=>b.addEventListener('c
 document.querySelectorAll('[data-feed-type]').forEach(b=>b.addEventListener('click',()=>{feedType=b.dataset.feedType;document.querySelectorAll('[data-feed-type]').forEach(x=>x.classList.toggle('active',x===b));renderFeed();}));
 document.querySelector('#feed-list').addEventListener('click',e=>{const b=e.target.closest('[data-feed-story]');if(!b)return;const article=b.closest('.post-card');article.querySelector('.post-body').insertAdjacentHTML('afterend','<p class="feed-note">Source: '+escapeHtml(b.dataset.storySource)+' · This is the publisher-provided summary. <a href="'+escapeHtml(b.dataset.feedStory)+'" target="_blank" rel="noopener noreferrer">Open original report</a></p>');b.disabled=true;b.textContent='Story details shown';});
 document.querySelector('#feed-refresh').addEventListener('click',loadFeed);
+
+// Refresh the community feed when Adventure is reopened or brought back to the foreground.
+// Avoid a duplicate request during initial page boot or rapid tab switches.
+function refreshFeedOnReturn(){
+ const feed=document.querySelector('#feed-screen');
+ if(document.visibilityState==='hidden'||!feed||feed.classList.contains('hidden'))return;
+ if(Date.now()-lastFeedLoadStartedAt<8000)return;
+ loadFeed();
+}
+document.addEventListener('visibilitychange',()=>{
+ if(document.visibilityState==='hidden'){adventureHiddenAt=Date.now();return;}
+ if(adventureHiddenAt&&Date.now()-adventureHiddenAt>=15000)refreshFeedOnReturn();
+});
+window.addEventListener('pageshow',event=>{
+ if(event.persisted)refreshFeedOnReturn();
+ else if(Date.now()-lastFeedLoadStartedAt>=8000)refreshFeedOnReturn();
+});
 
 document.querySelector("#search").addEventListener("input",render);
 document.querySelectorAll("nav button:disabled").forEach(b=>b.addEventListener("click",()=>showToast(b.textContent+" is planned for a later Adventure update.")));
