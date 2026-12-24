@@ -73,6 +73,8 @@ Before public independent uploads launch:
 5. **Partnership outreach:** prepare separate partnership requests and technical integration assessments for each provider. No outreach or acceptance of terms is implied by this plan.
 6. **Monetisation later:** only after rights, actual costs, reliable stream measurement, fraud controls, accounting, and Ghana/mobile-money payout feasibility are documented and explicitly approved.
 
-## First implementation milestone
+## First implementation milestone — audit complete
 
-Complete Phase 1 as a read-only audit and report before changing database schemas, Storage policies, authentication, public moderation, or release settings. Preserve the existing Adventure social platform and Music Studio. No external partnership, payment, royalty, or paid service is authorised by this plan.
+Phase 1 read-only audit is complete and recorded in `docs/ADVENTURE_MUSIC_AUDIT.md`. No production schema, Storage, RLS, authentication, moderation, or release settings were changed.
+
+**Next implementation milestone:** fix the Studio's direct-to-public Feed publishing path so independent audio submissions enter the existing `studio_tracks` pending review queue first. Then unify approved Studio tracks with Music Hub release metadata and add the direct upload flow. Preserve the existing Adventure social platform and Music Studio. No external partnership, payment, royalty, or paid service is authorised by this plan.
