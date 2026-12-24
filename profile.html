@@ -38,7 +38,7 @@
 <div id="list-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="list-title"><div class="modal-card"><div class="modal-head"><h2 id="list-title">People</h2><button class="btn" id="close-list">Close</button></div><div id="list-content" class="list"></div></div></div>
 <div id="toast" class="toast hidden" role="status"></div>
 <script type="module">
-import {createClient} from 'https://esm.sh/@supabase/supabase-js@2.57.0';
+const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/+esm').catch(() => import('https://esm.sh/@supabase/supabase-js@2.57.0'));
 import {avatarDataUrl} from './adventure-avatars.js';
 const supabase=createClient('https://fhjhbkbyglchiiunwohy.supabase.co','sb_publishable_hAnq_0mwuXZowP77K-xluA_yHRhlyhq',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const $=s=>document.querySelector(s), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
