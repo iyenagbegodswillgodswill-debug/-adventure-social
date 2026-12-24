@@ -288,6 +288,7 @@ main{color:var(--ink)}.intro p,.heading small,.feed-topline span,.post-author sm
 const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/+esm').catch(() => import('https://esm.sh/@supabase/supabase-js@2.57.0'));
 import { avatarDataUrl } from './adventure-avatars.js';
 const supabase=createClient('https://fhjhbkbyglchiiunwohy.supabase.co','sb_publishable_hAnq_0mwuXZowP77K-xluA_yHRhlyhq',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+window.adventureSupabase=supabase;
 async function refreshNotificationBadge(){try{const{data:{session}}=await supabase.auth.getSession();const badge=document.querySelector('#notification-count');if(!badge)return;if(!session?.user){badge.style.display='none';return;}const{count,error}=await supabase.from('member_notifications').select('id',{count:'exact',head:true}).eq('recipient_id',session.user.id).eq('is_read',false);if(error)throw error;badge.textContent=count>99?'99+':String(count||0);badge.style.display=count?'block':'none';}catch(e){console.warn('Notification badge unavailable:',e.message);}}
 refreshNotificationBadge();
 supabase.auth.onAuthStateChange(()=>refreshNotificationBadge());
@@ -853,13 +854,12 @@ supabase.auth.onAuthStateChange(()=>{loadDirectory().catch(()=>{});if(!document.
 @media(prefers-reduced-motion:reduce){#adventure-flower-welcome .flower{animation:none;opacity:.8;top:8%}}
 </style>
 <script type="module">
-import {createClient as createAdventureClient} from 'https://esm.sh/@supabase/supabase-js@2.57.0';
 (async()=>{
  const firstMemberId='62a43fd0-10ec-461b-8d9f-4067e79bf90b';
  const storageKey='adventure-first-member-flower-welcome-v1:'+firstMemberId;
  let alreadyShown=false;try{alreadyShown=localStorage.getItem(storageKey)==='shown';}catch(e){}
  if(alreadyShown)return;
- const client=createAdventureClient('https://fhjhbkbyglchiiunwohy.supabase.co','sb_publishable_hAnq_0mwuXZowP77K-xluA_yHRhlyhq',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+ const client=window.adventureSupabase;if(!client)return;
  const {data:{session}}=await client.auth.getSession();
  if(session?.user?.id!==firstMemberId)return;
  const overlay=document.createElement('div');overlay.id='adventure-flower-welcome';
