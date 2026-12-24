@@ -560,10 +560,23 @@ async function loadFeedExtras(){
  ];
 }
 
+// Share one bounded auth lookup across startup loaders. A stalled auth lock must not leave the public homepage in permanent loading state.
+let adventureSessionPromise=null;
+function getAdventureSessionSafe(){
+ if(!adventureSessionPromise){
+  adventureSessionPromise=new Promise(resolve=>{
+   let settled=false;
+   const timer=setTimeout(()=>{if(!settled){settled=true;resolve({data:{session:null},error:new Error('Sign-in check timed out; continuing in public mode.')});}},4500);
+   supabase.auth.getSession().then(result=>{if(!settled){settled=true;clearTimeout(timer);resolve(result);}},error=>{if(!settled){settled=true;clearTimeout(timer);resolve({data:{session:null},error});}});
+  }).finally(()=>{adventureSessionPromise=null;});
+ }
+ return adventureSessionPromise;
+}
+
 let activeStories=[];
 async function loadAdventureStories(){
  const host=document.querySelector('#story-list');if(!host)return;
- const {data:{session}}=await supabase.auth.getSession();
+ const {data:{session}}=await getAdventureSessionSafe();
  if(!session?.user){host.innerHTML='<span class="story-loading">Sign in to see and share stories.</span>';return;}
  const {data,error}=await supabase.from('story_posts').select('id,author_id,media_type,media_path,caption,audio_path,audio_title,created_at,expires_at').gt('expires_at',new Date().toISOString()).order('created_at',{ascending:false}).limit(60);
  if(error){host.innerHTML='<span class="story-loading">Stories are temporarily unavailable.</span>';console.error('Stories load failed',error);return;}
@@ -681,7 +694,7 @@ async function loadFeedComposerAvatar(){
 }
 async function loadFeed(){
  const guest=document.querySelector('#feed-guest'),composer=document.querySelector('#feed-post-form'),host=document.querySelector('#feed-list');
- const {data:{session}}=await supabase.auth.getSession();currentUser=session?.user||null;feedCanInteract=false;
+ const {data:{session},error:sessionError}=await getAdventureSessionSafe();currentUser=session?.user||null;feedCanInteract=false;if(sessionError)console.warn('Adventure is continuing with public feed access while sign-in is unavailable:',sessionError.message);
  // Stories and profile-photo hydration must never block the main feed on slower mobile browsers.
  loadAdventureStories().catch(error=>console.warn('Stories could not finish loading:',error));
  loadFeedComposerAvatar().catch(error=>console.warn('Composer avatar could not finish loading:',error));
