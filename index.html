@@ -606,8 +606,8 @@ async function loadFeedExtras(){
  const listingLikeRows=listingLikes.data||[],listingCommentRows=listingComments.data||[];
  const events=tasks[3].status==='fulfilled'?(tasks[3].value.data||[]):[];
  const studioTracks=tasks[4].status==='fulfilled'?(tasks[4].value.data||[]):[];
- const globalMusic=tasks[5].status==='fulfilled'?(tasks[5].value.releases||[]):[];
- const publishedMovies=tasks[6].status==='fulfilled'?(tasks[6].value.data||[]):[];
+ const globalMusic=tasks[6].status==='fulfilled'?(tasks[6].value.releases||[]):[];
+ const publishedMovies=tasks[5].status==='fulfilled'?(tasks[5].value.data||[]):[];
  const movieVideoPaths=publishedMovies.map(m=>m.video_path).filter(Boolean);
  const movieSigned=movieVideoPaths.length?await supabase.storage.from('adventure-movies').createSignedUrls(movieVideoPaths,900).catch(()=>({data:[]})):{data:[]};
  const movieVideoUrls=new Map((movieSigned.data||[]).map(x=>[x.path,x.signedUrl]));
