@@ -742,13 +742,17 @@ async function loadFeed(){
  const guest=document.querySelector('#feed-guest'),composer=document.querySelector('#feed-post-form'),host=document.querySelector('#feed-list'),feedMessage=document.querySelector('#feed-message');
  host.innerHTML='<div class="feed-note">Loading the latest posts…</div>';
  feedMessage.classList.add('hidden');
- const sessionResult=await getAdventureSessionSafe();
+
+ // Start the main posts request at once while sign-in is restored in parallel.
+ // RLS remains the authority for which posts each visitor can read.
+ const postsPromise=Promise.race([
+  supabase.from('posts').select('id,author_id,body,visibility,status,moderation_status,moderation_reason,likes_count,comments_count,created_at,media_type,media_path,media_mime,media_size_bytes,duration_seconds,source_url,source_title,source_publisher,source_image_url').eq('status','published').order('created_at',{ascending:false}).limit(40),
+  new Promise(resolve=>setTimeout(()=>resolve({data:[],error:new Error('Feed request timed out.')}),10000))
+ ]);
+ const [sessionResult,postResult]=await Promise.all([getAdventureSessionSafe(),postsPromise]);
  if(requestId!==feedLoadSequence)return;
+
  const authStillRestoring=!!sessionResult?.error&&!adventureAuthReady;
- // Never restart this load before its 4.5-second session check finishes: doing so increments
- // feedLoadSequence and cancels every attempt before it can reach the posts query.
- // Read-only posts loading must continue while auth restores; the Supabase client still
- // attaches any persisted access token to the request. A later auth event refreshes member UI.
  if(authStillRestoring){
   guest.classList.add('hidden');
   feedMessage.textContent='Restoring your Adventure sign-in…';
@@ -760,10 +764,26 @@ async function loadFeed(){
  }
  feedCanInteract=false;
  composer.classList.toggle('hidden',!currentUser);
- // These are secondary services. They must never prevent community posts from loading.
+
+ const {data,error}=postResult;
+ if(error){
+  feedPosts=[];feedProfiles={};feedComments=[];feedLiked.clear();
+  feedMessage.textContent='The community feed could not connect. Please try Refresh; other sections may still be available.';
+  feedMessage.classList.remove('hidden');
+  renderFeed();
+  console.error('Adventure community posts query failed:',error);
+ }else{
+  feedPosts=data||[];
+  feedProfiles={};feedComments=[];feedLiked.clear();
+  // Paint the actual community posts immediately. Everything below is optional enrichment.
+  renderFeed();
+ }
+
+ // Secondary services never block the first visible community posts.
  loadAdventureStories().catch(error=>console.warn('Stories could not finish loading:',error));
  loadFeedComposerAvatar().catch(error=>console.warn('Composer avatar could not finish loading:',error));
- // Check permissions and follows in the background; do not gate the public posts request on either RPC.
+
+ // Permission and follow data load independently; the Feed remains readable while they resolve.
  if(currentUser){
   Promise.race([
    Promise.all([
@@ -782,88 +802,64 @@ async function loadFeed(){
    }else if(!feedCanInteract){
     feedMessage.textContent='Your account currently has interaction restrictions. You can still read the Feed.';
     feedMessage.classList.remove('hidden');
-   }else feedMessage.classList.add('hidden');
+   }else if(!authStillRestoring)feedMessage.classList.add('hidden');
    renderFeed();
   }).catch(error=>console.warn('Feed permissions could not be checked:',error));
- }else{
+ }else if(!authStillRestoring){
   feedMessage.classList.add('hidden');
  }
- // Always request published posts, including for signed-out visitors. Row-level security decides what each visitor may see.
- const postResult=await Promise.race([
-  supabase.from('posts').select('id,author_id,body,visibility,status,moderation_status,moderation_reason,likes_count,comments_count,created_at,media_type,media_path,media_mime,media_size_bytes,duration_seconds,source_url,source_title,source_publisher,source_image_url').eq('status','published').order('created_at',{ascending:false}).limit(40),
-  new Promise(resolve=>setTimeout(()=>resolve({data:[],error:new Error('Feed request timed out.')}),10000))
- ]);
- if(requestId!==feedLoadSequence)return;
- const {data,error}=postResult;
- if(error){
-  feedPosts=[];feedProfiles={};feedComments=[];feedLiked.clear();
-  feedMessage.textContent='The community feed could not connect. Please try Refresh; other sections may still be available.';
-  feedMessage.classList.remove('hidden');
-  renderFeed();
-  loadFeedExtras().then(()=>{if(requestId===feedLoadSequence)renderFeed();}).catch(e=>console.warn('Feed extras could not finish loading:',e));
-  console.error('Adventure community posts query failed:',error);
-  return;
- }
- feedPosts=data||[];
- feedProfiles={};feedComments=[];feedLiked.clear();
- renderFeed();
- if(!feedPosts.length){
-  loadFeedExtras().then(()=>{if(requestId===feedLoadSequence)renderFeed();}).catch(e=>console.warn('Feed extras could not finish loading:',e));
-  return;
- }
- // Hydrate optional post media after the cards are visible.
+
+ // Load media URLs in the background. Native lazy loading handles images; videos/audio
+ // remain metadata-only until the visitor chooses to play them.
  const mediaRows=feedPosts.filter(p=>p.media_path);
  if(mediaRows.length){
   const imageVideoRows=mediaRows.filter(p=>p.media_type!=='audio'),audioRows=mediaRows.filter(p=>p.media_type==='audio');
-  const mediaSigning=Promise.all([
+  Promise.all([
    imageVideoRows.length?supabase.storage.from('adventure-post-media').createSignedUrls(imageVideoRows.map(p=>p.media_path),300):Promise.resolve({data:[]}),
    audioRows.length?supabase.storage.from('adventure-studio-audio').createSignedUrls(audioRows.map(p=>p.media_path),300):Promise.resolve({data:[]})
-  ]);
-  const signedResults=await Promise.race([mediaSigning,new Promise(resolve=>setTimeout(()=>resolve([{data:[]},{data:[]}]),3500))]);
-  if(requestId!==feedLoadSequence)return;
-  const [mediaSigned,audioSigned]=signedResults;
-  const urlMap=new Map([...(mediaSigned.data||[]),...(audioSigned.data||[])].map(x=>[x.path,x.signedUrl]));
-  feedPosts=feedPosts.map(p=>({...p,media_url:urlMap.get(p.media_path)||null}));
-  renderFeed();
+  ]).then(([mediaSigned,audioSigned])=>{
+   if(requestId!==feedLoadSequence)return;
+   const urlMap=new Map([...(mediaSigned.data||[]),...(audioSigned.data||[])].map(x=>[x.path,x.signedUrl]));
+   feedPosts=feedPosts.map(p=>({...p,media_url:urlMap.get(p.media_path)||null}));
+   renderFeed();
+  }).catch(e=>console.warn('Feed media could not finish loading:',e));
  }
- // Comments, likes and profile names are also optional: show the posts first and hydrate details with a strict timeout.
- const ids=feedPosts.map(p=>p.id),userIds=[...new Set(feedPosts.map(p=>p.author_id))];
- const detailResults=await Promise.race([
+
+ // Comments, likes and author details are fetched after the first paint, in parallel.
+ if(feedPosts.length){
+  const ids=feedPosts.map(p=>p.id),userIds=[...new Set(feedPosts.map(p=>p.author_id))];
   Promise.all([
    supabase.from('post_comments').select('id,post_id,author_id,body,moderation_status,moderation_reason,created_at').in('post_id',ids).order('created_at',{ascending:false}).limit(120),
    currentUser?supabase.from('post_likes').select('post_id').eq('user_id',currentUser.id).in('post_id',ids):Promise.resolve({data:[],error:null}),
    supabase.from('profiles').select('id,display_name,username,country,avatar_path').in('id',userIds)
-  ]),
-  new Promise(resolve=>setTimeout(()=>resolve(null),5000))
- ]);
- if(requestId!==feedLoadSequence)return;
- if(detailResults){
-  const [commentsResult,likesResult,profilesResult]=detailResults;
-  feedComments=commentsResult.data||[];
-  feedLiked=new Set((likesResult.data||[]).map(x=>x.post_id));
-  const allProfileIds=[...new Set([...userIds,...feedComments.map(c=>c.author_id)])];
-  const extraIds=allProfileIds.filter(id=>!userIds.includes(id));
-  let extraProfiles=[];
-  if(extraIds.length){
-   const x=await Promise.race([
-    supabase.from('profiles').select('id,display_name,username,country,avatar_path').in('id',extraIds),
-    new Promise(resolve=>setTimeout(()=>resolve({data:[]}),2500))
-   ]);
+  ]).then(async([commentsResult,likesResult,profilesResult])=>{
    if(requestId!==feedLoadSequence)return;
-   extraProfiles=x.data||[];
-  }
-  const profileRows=[...(profilesResult.data||[]),...extraProfiles];
-  const avatarRows=profileRows.filter(p=>p.avatar_path&&!avatarDataUrl(p.avatar_path));
-  const avatarSigned=avatarRows.length?await Promise.race([
-   supabase.storage.from('adventure-avatars').createSignedUrls(avatarRows.map(p=>p.avatar_path),1800),
-   new Promise(resolve=>setTimeout(()=>resolve({data:[]}),2000))
-  ]):{data:[]};
-  if(requestId!==feedLoadSequence)return;
-  const avatarUrls=new Map((avatarSigned.data||[]).map(x=>[x.path,x.signedUrl]));
-  feedProfiles=Object.fromEntries(profileRows.map(p=>[p.id,{...p,avatar_url:p.avatar_path?(avatarDataUrl(p.avatar_path)||avatarUrls.get(p.avatar_path)||null):null}]));
-  renderFeed();
+   feedComments=commentsResult.data||[];
+   feedLiked=new Set((likesResult.data||[]).map(x=>x.post_id));
+   const allProfileIds=[...new Set([...userIds,...feedComments.map(c=>c.author_id)])];
+   const extraIds=allProfileIds.filter(id=>!userIds.includes(id));
+   let extraProfiles=[];
+   if(extraIds.length){
+    const x=await supabase.from('profiles').select('id,display_name,username,country,avatar_path').in('id',extraIds);
+    if(requestId!==feedLoadSequence)return;
+    extraProfiles=x.data||[];
+   }
+   const profileRows=[...(profilesResult.data||[]),...extraProfiles];
+   const avatarRows=profileRows.filter(p=>p.avatar_path&&!avatarDataUrl(p.avatar_path));
+   const avatarSigned=avatarRows.length?await supabase.storage.from('adventure-avatars').createSignedUrls(avatarRows.map(p=>p.avatar_path),1800):{data:[]};
+   if(requestId!==feedLoadSequence)return;
+   const avatarUrls=new Map((avatarSigned.data||[]).map(x=>[x.path,x.signedUrl]));
+   feedProfiles=Object.fromEntries(profileRows.map(p=>[p.id,{...p,avatar_url:p.avatar_path?(avatarDataUrl(p.avatar_path)||avatarUrls.get(p.avatar_path)||null):null}]));
+   renderFeed();
+  }).catch(e=>console.warn('Feed details could not finish loading:',e));
  }
- loadFeedExtras().then(()=>{if(requestId===feedLoadSequence)renderFeed();}).catch(e=>console.warn('Feed extras could not finish loading:',e));
+
+ // News, marketplace, music and events are heavier extras. Defer them until the
+ // community feed has had time to paint and become interactive.
+ setTimeout(()=>{
+  if(requestId!==feedLoadSequence)return;
+  loadFeedExtras().then(()=>{if(requestId===feedLoadSequence)renderFeed();}).catch(e=>console.warn('Feed extras could not finish loading:',e));
+ },1200);
 }
 // Publish from an explicit button click. This avoids mobile Safari form-submit edge cases.
 let adventurePostInProgress=false;
