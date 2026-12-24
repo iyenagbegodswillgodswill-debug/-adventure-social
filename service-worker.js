@@ -55,7 +55,7 @@ self.addEventListener("fetch", event => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
-  const isAppCode = /\\.(?:js|mjs|css|html)$/i.test(url.pathname);
+  const isAppCode = /\.(?:js|mjs|css|html)$/i.test(url.pathname);
 
   // Always prefer the latest page and app code. Fall back to the last good
   // cached copy only when the network is unavailable.
