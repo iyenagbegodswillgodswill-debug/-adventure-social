@@ -26,7 +26,7 @@ function refreshTheme(){const active=window.AdventureTheme.get();document.queryS
 document.querySelectorAll('[data-theme]').forEach(b=>b.addEventListener('click',()=>{window.AdventureTheme.set(b.dataset.theme);refreshTheme()}));refreshTheme();
 </script>
 <script type="module">
-import {createClient} from 'https://esm.sh/@supabase/supabase-js@2.57.0';
+const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/+esm').catch(() => import('https://esm.sh/@supabase/supabase-js@2.57.0'));
 const supabase=createClient('https://fhjhbkbyglchiiunwohy.supabase.co','sb_publishable_hAnq_0mwuXZowP77K-xluA_yHRhlyhq',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const toggle=document.querySelector('#discoverable-toggle'),status=document.querySelector('#privacy-status');
 async function loadPrivacy(){const {data:{session},error:sessionError}=await supabase.auth.getSession();if(sessionError||!session){status.textContent='Please sign in to manage your privacy settings.';toggle.disabled=true;return;}const {data,error}=await supabase.from('profiles').select('is_discoverable').eq('id',session.user.id).maybeSingle();if(error||!data){status.textContent='Could not load your privacy setting. Please try again.';return;}toggle.setAttribute('aria-pressed',String(!!data.is_discoverable));toggle.disabled=false;status.textContent=data.is_discoverable?'Your profile can appear in public discovery.':'Your profile is hidden from public discovery.';}
