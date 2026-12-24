@@ -454,6 +454,9 @@ document.querySelector("#submit-report").addEventListener("click",async()=>{
 let feedLoadSequence=0;
 let lastFeedLoadStartedAt=0;
 let adventureHiddenAt=0;
+let adventureAuthSession=null;
+let adventureAuthReady=false;
+let adventureSessionPromise=null;
 
 function showPage(page){
  const directory=page==='directory';document.querySelector('#directory-screen').classList.toggle('hidden',!directory);document.querySelector('#feed-screen').classList.toggle('hidden',directory);
@@ -602,9 +605,6 @@ async function loadFeedExtras(){
 }
 
 // Use Supabase's auth-state event as the live session source. A delayed getSession() must never turn a valid member into a guest.
-let adventureAuthSession=null;
-let adventureAuthReady=false;
-let adventureSessionPromise=null;
 function getAdventureSessionSafe(){
  if(adventureAuthReady)return Promise.resolve({data:{session:adventureAuthSession},error:null});
  if(!adventureSessionPromise){
