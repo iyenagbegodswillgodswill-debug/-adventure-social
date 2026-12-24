@@ -722,3 +722,16 @@ Latest service-worker cache commit: `ee8ff70318f35328da1458cffe8cd14d778dd785`.
 - [x] Added RLS-protected marketplace product likes and comments; the same listing interaction data is used in Feed and Marketplace.
 - [x] Database migration saved as `supabase/migrations/20261221000000_marketplace_likes_comments.sql` and applied to the Adventure Supabase project.
 - [ ] Complete live authenticated browser tests for owner, ordinary member and signed-out visitor, including image visibility, seller profile access, likes and comments.
+
+
+## Navigation structure improvement — 2026-12-24
+- [x] Audited existing public pages and feature routes before changing navigation.
+- [x] Added a shared five-destination navigation: Home, Explore, Create, Messages and Profile.
+- [x] Added a dedicated Create centre linking to the existing Feed composer, Music Studio, music release submission, Art Studio, Photo Studio and movie/video upload.
+- [x] Grouped People, Marketplace, News, Music, Movies and Games as quick destinations inside Explore; Communities, Businesses and Events remain on the existing Explore page.
+- [x] Added a persistent Notifications shortcut outside the five primary destinations.
+- [x] Kept existing feature pages, route names, content, backend tables, authentication, RLS and moderation flows intact. Legacy navigation markup remains in page source but is replaced at runtime by the shared navigation script.
+- [x] Added shared navigation assets `adventure-navigation.js` and `adventure-navigation.css`; connected the existing page set to these assets.
+- [ ] Browser/mobile visual testing and click-through testing are still required for every destination and feature entry point.
+- [ ] Confirm the GitHub Pages deployment for the latest navigation commits before treating the new navigation as live.
+- [ ] Review Create links and Explore groupings with real signed-in and signed-out sessions; retain the existing registration-closed release gate.
