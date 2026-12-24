@@ -69,6 +69,7 @@ Last updated: 2026-11-25 (release-readiness source audit)
 - [x] Refined the chat list with a clear Chats heading, New chat shortcut, local conversation search, member search, latest-message previews and compact timestamps.
 - [x] Added Enter-to-send with Shift+Enter for a new line and an expanding message composer.
 - [x] Kept voice-note recording and playback, voice-to-text, AI writing assist, personal chat wallpapers, reporting/blocking and existing audio/video call flows.
+- [x] Preserved the centre Create/Add destination and made its heart-with-plus mark the Adventure signature action: a soft cycling colour gradient with a gentle pulse, plus a reduced-motion-safe static treatment. The button still opens the existing `create.html` workflow.
 - [x] On phones, opening a conversation now uses the full-screen chat layout and hides the five-tab navigation and floating notification shortcut so they do not cover the message composer.
 - [x] No database schema, RLS, storage policy, authentication, call signalling or existing message workflow was changed.
 - [ ] Still required: live two-member testing for chat search, new conversations, realtime delivery, voice notes, audio/video calls, mobile keyboard/safe-area behaviour and signed-in/signed-out access.
