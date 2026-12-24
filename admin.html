@@ -57,7 +57,7 @@
   <div class="topbar"><div><strong>Adventure operations</strong><br><small id="admin-email">Administrator</small></div><div class="top-actions"><span class="pill">PRIVATE · OWNER</span><button class="logout" id="logout-button">Sign out</button></div></div>
   <div class="content">
    <section id="view-overview">
-    <div class="welcome"><div><div class="eyebrow">Your platform, your control</div><h1>Overview</h1><p>Here's what's happening across Adventure.</p></div><button class="refresh" id="refresh-button">↻ Refresh data</button></div>
+    <div class="welcome"><div><div class="eyebrow">Your platform, your control</div><h1>Overview</h1><p>Here's what's happening across Adventure.</p></div><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><small class="muted" id="refresh-last-updated">Not refreshed yet</small><button class="refresh" id="refresh-button">↻ Refresh all data</button></div></div>
     <div id="load-message" class="notice hidden"></div>
     <div class="metrics">
      <div class="metric"><small>Total members</small><strong id="m-members">—</strong><span class="note">Registered profiles</span></div>
@@ -197,9 +197,34 @@ $('#forgot-button').addEventListener('click',async()=>{const email=$('#email').v
 });
 async function signOut(){await supabase.auth.signOut();showScreen('login');}
 $('#logout-button').addEventListener('click',signOut);$('#denied-logout').addEventListener('click',signOut);
-$('#refresh-button').addEventListener('click',loadData);
-$('#growth-refresh').addEventListener('click',async()=>{await loadGrowthQueue();await loadMovieReviewQueue();});$('#movies-refresh').addEventListener('click',loadMovieReviewQueue);
-$('#view-growth').addEventListener('click',async e=>{const b=e.target.closest('[data-growth-table]');if(!b)return;const table=b.dataset.growthTable,id=b.dataset.growthId,status=b.dataset.growthStatus;b.disabled=true;const{error}=await supabase.from(table).update({status}).eq('id',id).eq('status','pending');if(error){alert('Could not update submission: '+error.message);b.disabled=false;return;}await loadGrowthQueue();});$('#reports-refresh').addEventListener('click',loadData);$('#members-refresh').addEventListener('click',loadData);$('#activity-refresh').addEventListener('click',loadData);
+let adminRefreshRunning=false;
+async function refreshAllAdminData(){
+ if(adminRefreshRunning)return;
+ adminRefreshRunning=true;
+ const button=$('#refresh-button'),label=$('#refresh-last-updated');
+ if(button){button.disabled=true;button.textContent='↻ Refreshing…';}
+ if(label)label.textContent='Updating dashboard…';
+ const tasks=[
+  ['overview',loadData],['policies',loadPolicyCatalogue],['appeals',loadAppeals],
+  ['announcements',loadAnnouncements],['analytics',loadAnalytics],['visitors',loadVisitorAnalytics],
+  ['review queues',loadGrowthQueue],['movies',loadMovieReviewQueue],
+  ['music studio',loadStudioReviewQueue],['support',loadSupportTickets]
+ ];
+ const results=await Promise.allSettled(tasks.map(([,fn])=>Promise.resolve().then(fn)));
+ const failed=results.map((r,i)=>r.status==='rejected'?tasks[i][0]:null).filter(Boolean);
+ if(label)label.textContent=(failed.length?'Some sections need attention: '+failed.join(', '):'Last refreshed: ')+new Date().toLocaleString();
+ if(button){button.disabled=false;button.textContent='↻ Refresh all data';}
+ adminRefreshRunning=false;
+}
+$('#refresh-button').addEventListener('click',refreshAllAdminData);
+document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden&&!$('#admin-app').classList.contains('hidden'))refreshAllAdminData();
+});
+setInterval(()=>{
+ if(!document.hidden&&!$('#admin-app').classList.contains('hidden'))refreshAllAdminData();
+},90000);
+$('#growth-refresh').addEventListener('click',async()=>{const b=$('#growth-refresh');b.disabled=true;await Promise.all([loadGrowthQueue(),loadMovieReviewQueue()]);b.disabled=false;});$('#movies-refresh').addEventListener('click',loadMovieReviewQueue);
+$('#view-growth').addEventListener('click',async e=>{const b=e.target.closest('[data-growth-table]');if(!b)return;const table=b.dataset.growthTable,id=b.dataset.growthId,status=b.dataset.growthStatus;b.disabled=true;const{error}=await supabase.from(table).update({status}).eq('id',id).eq('status','pending');if(error){alert('Could not update submission: '+error.message);b.disabled=false;return;}await loadGrowthQueue();});$('#reports-refresh').addEventListener('click',refreshAllAdminData);$('#members-refresh').addEventListener('click',refreshAllAdminData);$('#activity-refresh').addEventListener('click',refreshAllAdminData);
 document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>showView(b.dataset.view)));
 document.querySelectorAll('[data-jump]').forEach(b=>b.addEventListener('click',()=>showView(b.dataset.jump)));
 $('#reports-list').addEventListener('click',async e=>{
@@ -341,7 +366,7 @@ async function loadVisitorAnalytics(){
  message(health,'Google Analytics connected. Visitor figures are aggregate reports and may be delayed by Google Analytics processing.',false);
 }
 $('#ga4-refresh').addEventListener('click',loadVisitorAnalytics);
-$('#analytics-refresh').addEventListener('click',()=>{loadAnalytics();loadVisitorAnalytics();});
+$('#analytics-refresh').addEventListener('click',refreshAllAdminData);
 
 let reportCases=[];
 async function loadReportCases(){
