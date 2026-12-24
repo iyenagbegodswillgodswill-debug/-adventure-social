@@ -105,6 +105,20 @@ main{padding:18px 20px}
 }
 
 .call-picker{position:relative}.call-picker-menu{position:absolute;left:0;top:calc(100% + 7px);z-index:12;min-width:145px;padding:7px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 30px #102a3a22;display:grid;gap:6px}.call-picker-menu.hidden{display:none!important}.call-picker-menu .call-btn{width:100%;text-align:left;white-space:nowrap}.thread-actions{justify-content:flex-start}
+
+/* Mobile/tablet WhatsApp-style single-pane conversation */
+@media(max-width:900px){
+  .layout{display:flex!important;flex-direction:column!important;width:100%!important;min-width:0!important;min-height:0!important;border:0!important;border-radius:0!important}
+  .layout.chat-open .sidebar{display:none!important}
+  .layout.chat-open .thread{display:flex!important;flex:1 1 auto!important;width:100%!important;min-width:0!important;max-width:none!important;height:auto!important;min-height:calc(100dvh - 210px)!important;border:0!important;border-radius:0!important}
+  .layout.chat-open #thread-view{width:100%!important;min-width:0!important;min-height:calc(100dvh - 210px)!important}
+  .layout.chat-open .thread-head{width:100%;box-sizing:border-box;flex-wrap:nowrap}
+  .layout.chat-open .thread-actions{margin-left:auto;display:flex;gap:5px;flex-wrap:wrap}
+  .layout.chat-open .messages{width:100%;box-sizing:border-box;flex:1 1 auto;min-height:45vh;max-height:none;overflow-y:auto}
+  .layout.chat-open .composer{width:100%;box-sizing:border-box}
+  .layout.chat-open #thread-back{display:inline-flex;align-items:center;justify-content:center}
+}
+
 </style>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#17324d"><title>Messages | Adventure</title>
