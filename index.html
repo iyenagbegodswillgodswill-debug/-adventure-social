@@ -595,13 +595,16 @@ async function loadFeedExtras(){
  ];
 }
 
-// Share one bounded auth lookup across startup loaders. A stalled auth lock must not leave the public homepage in permanent loading state.
+// Use Supabase's auth-state event as the live session source. A delayed getSession() must never turn a valid member into a guest.
+let adventureAuthSession=null;
+let adventureAuthReady=false;
 let adventureSessionPromise=null;
 function getAdventureSessionSafe(){
+ if(adventureAuthReady)return Promise.resolve({data:{session:adventureAuthSession},error:null});
  if(!adventureSessionPromise){
   adventureSessionPromise=new Promise(resolve=>{
    let settled=false;
-   const timer=setTimeout(()=>{if(!settled){settled=true;resolve({data:{session:null},error:new Error('Sign-in check timed out; continuing in public mode.')});}},4500);
+   const timer=setTimeout(()=>{if(!settled){settled=true;resolve({data:{session:null},error:new Error('Sign-in check is still initializing.')});}},4500);
    supabase.auth.getSession().then(result=>{if(!settled){settled=true;clearTimeout(timer);resolve(result);}},error=>{if(!settled){settled=true;clearTimeout(timer);resolve({data:{session:null},error});}});
   }).finally(()=>{adventureSessionPromise=null;});
  }
@@ -738,6 +741,15 @@ async function loadFeed(){
  feedMessage.classList.add('hidden');
  const sessionResult=await getAdventureSessionSafe();
  if(requestId!==feedLoadSequence)return;
+ if(sessionResult?.error&&!adventureAuthReady){
+  // Do not label an existing member as signed out while Supabase is still restoring the saved session.
+  guest.classList.add('hidden');
+  composer.classList.toggle('hidden',!currentUser);
+  feedMessage.textContent='Restoring your Adventure sign-in…';
+  feedMessage.classList.remove('hidden');
+  setTimeout(()=>{if(requestId===feedLoadSequence)loadFeed();},1500);
+  return;
+ }
  currentUser=sessionResult?.data?.session?.user||null;
  feedCanInteract=false;
  guest.classList.toggle('hidden',!!currentUser);
@@ -958,7 +970,13 @@ document.querySelector("#install-app").addEventListener("click",async()=>{if(ins
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js").catch(()=>{}));}
 render();loadDirectory().catch(()=>{if(!currentUser){liveMode=false;profiles=sampleProfiles;}else{liveMode=true;profiles=[];}render();});
 loadAnnouncements();
-supabase.auth.onAuthStateChange(()=>{loadDirectory().catch(()=>{});if(!document.querySelector('#feed-screen').classList.contains('hidden'))loadFeed();});supabase.channel('nav-notification-badge').on('postgres_changes',{event:'*',schema:'public',table:'member_notifications'},()=>refreshNotificationBadge()).subscribe();
+supabase.auth.onAuthStateChange((event,session)=>{
+ adventureAuthReady=true;
+ adventureAuthSession=session||null;
+ currentUser=session?.user||null;
+ loadDirectory().catch(()=>{});
+ if(!document.querySelector('#feed-screen').classList.contains('hidden'))loadFeed();
+});supabase.channel('nav-notification-badge').on('postgres_changes',{event:'*',schema:'public',table:'member_notifications'},()=>refreshNotificationBadge()).subscribe();
 
 (function(){
  const root=document.documentElement,allowed=['red','blue','green','purple','orange','pink'];
