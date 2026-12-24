@@ -81,3 +81,18 @@ A change is not complete merely because a new card appears in Feed. The original
 ## Next implementation gate
 
 Before changing `index.html`, capture its current blob SHA and prepare a narrowly scoped additive change. Add one source at a time, beginning with published/free movie catalogue cards only after confirming the Feed's existing card composition, escaping helpers, category filters and destination route. Then run static checks and compare the original feature files to confirm they remain unchanged. Do not change backend policies or tables.
+## First additive Feed integration completed (2026-12-24)
+
+Published member movie catalogue entries are now represented in the main Feed:
+- `index.html` reads only `movie_catalog` rows with `status=published` and `access_mode=free`.
+- Cards show the title, optional poster, country, content type/genre and a short description, and link to the original Movies page entry.
+- Added a dedicated Movies Feed filter and empty state.
+- The integration does not fetch or expose the private `adventure-movies` video storage path. Playback and the original film workflow remain on the Movies page.
+- Existing main posts query, other Feed extras and 1.2-second deferred extras loading remain in place.
+- No movie upload, moderation, storage, feature page, database schema or RLS code was changed.
+
+Implementation commit: `6615cd478204520db4367bbe3241488238738c37`.
+
+Static source checks passed for: published/free-only eligibility, card-to-original-route link, Movies filter and empty state, preservation of the main posts query, preservation of existing News/Marketplace/Events/music-video/Studio extras, and preservation of deferred extras loading. The Movies, Art House, Photo Studio and Game Center source files were confirmed unchanged.
+
+Not yet verified: live browser rendering, mobile layout, signed-in/signed-out runtime behavior, real catalogue records, or GitHub Pages deployment. Do not describe this integration as live-tested until those checks are completed.
