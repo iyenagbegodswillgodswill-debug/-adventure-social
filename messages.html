@@ -278,7 +278,7 @@ body{padding-bottom:calc(88px + env(safe-area-inset-bottom))!important}
 const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/+esm').catch(() => import('https://esm.sh/@supabase/supabase-js@2.57.0'));
 import {avatarDataUrl} from './adventure-avatars.js';
 const supabase=createClient('https://fhjhbkbyglchiiunwohy.supabase.co','sb_publishable_hAnq_0mwuXZowP77K-xluA_yHRhlyhq',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
-const callPickerToggle=document.querySelector('#call-picker-toggle'),callPickerMenu=document.querySelector('#call-picker-menu');callPickerToggle?.addEventListener('click',()=>{const open=callPickerMenu.classList.toggle('hidden')===false;callPickerToggle.setAttribute('aria-expanded',String(open));});document.addEventListener('click',e=>{if(!e.target.closest('.call-picker')){callPickerMenu?.classList.add('hidden');callPickerToggle?.setAttribute('aria-expanded','false');}});
+
 const $=s=>document.querySelector(s);
 const wallpaperKey=id=>'adventure-chat-wallpaper:'+user.id+':'+id;
 function applyChatWallpaper(value){
