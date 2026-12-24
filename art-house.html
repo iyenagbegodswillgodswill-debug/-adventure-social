@@ -75,7 +75,7 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:4/3;background:#fff;bor
 </div>
 </div><div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script type="module">
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.57.0';
+const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/+esm').catch(() => import('https://esm.sh/@supabase/supabase-js@2.57.0'));
 const supabase=createClient('https://fhjhbkbyglchiiunwohy.supabase.co','sb_publishable_hAnq_0mwuXZowP77K-xluA_yHRhlyhq',{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 (()=>{
 const canvas=document.getElementById('artboard'),ctx=canvas.getContext('2d'),$=id=>document.getElementById(id);
