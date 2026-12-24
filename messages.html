@@ -150,7 +150,7 @@ main{padding:18px 20px}
   .layout.chat-open .composer textarea::placeholder{color:#c0c9ce!important}
   .layout.chat-open .send{flex:0 0 auto!important;min-height:44px!important;border-radius:22px!important}
   .layout.chat-open #thread-back{display:inline-flex!important;align-items:center!important;justify-content:center!important;color:#fff!important;width:30px!important;height:40px!important;font-size:28px!important}
-  .app>header,.intro,.adventure-nav{transition:opacity .12s ease}
+  .app>header,.intro,.adventure-nav,.adv-unified-nav,.adv-alert-shortcut{transition:opacity .12s ease}
 }
 @media(max-width:900px){
   body:has(.layout.chat-open){padding:0!important;overflow:hidden!important}
@@ -158,6 +158,8 @@ main{padding:18px 20px}
   body:has(.layout.chat-open) .app>header,
   body:has(.layout.chat-open) main>.intro,
   body:has(.layout.chat-open) .adventure-nav,
+  body:has(.layout.chat-open) .adv-unified-nav,
+  body:has(.layout.chat-open) .adv-alert-shortcut,
   body:has(.layout.chat-open) #adventure-home-return{display:none!important}
 }
 
@@ -216,6 +218,36 @@ main{padding:24px}.intro h1{margin:0;font-size:30px;letter-spacing:-1px}.intro p
 body{padding-bottom:calc(88px + env(safe-area-inset-bottom))!important}
 @media(min-width:900px){.adventure-nav{border:1px solid #e7e7e7!important;border-bottom:0!important;border-radius:18px 18px 0 0!important;width:min(720px,92vw)!important}.adventure-nav .nav-item .nav-label{font-size:11px!important}}
 @media(prefers-reduced-motion:reduce){.adventure-nav .nav-item{transition:none!important}}
+
+/* WhatsApp-familiar chat list polish: clear hierarchy, searchable rows and compact metadata */
+.chat-list-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.chat-list-heading h2{margin:0!important;font-size:21px!important;font-weight:850!important;letter-spacing:-.5px}
+.new-chat-btn{border:0;border-radius:999px;background:#075e54;color:#fff;padding:8px 12px;font-size:12px;font-weight:800;white-space:nowrap}
+.conversation{position:relative;min-height:76px;align-items:center!important}
+.conversation .person{display:block;text-align:left}
+.conversation .person strong{font-size:15px!important}
+.conversation .preview{font-size:13px!important;line-height:1.35!important;margin-top:4px!important}
+.conversation-meta{display:flex;flex-direction:column;align-items:flex-end;gap:6px;align-self:stretch;justify-content:center;flex:0 0 auto;margin-left:4px}
+.conversation-time{font-size:10px;color:#667781;white-space:nowrap}
+.conversation.active .conversation-time{color:#075e54}
+.chat-search-label{display:block;font-size:11px;font-weight:750;color:#667781;margin:0 0 6px}
+#member-search{border:0!important;border-radius:999px!important;background:#f0f2f5!important;padding:11px 15px!important}
+@media(max-width:900px){
+ .side-head{padding:15px!important}
+ .chat-list-heading{margin-bottom:13px}
+ .list{display:block!important;max-height:none!important;overflow-y:auto!important;overflow-x:hidden!important}
+ .conversation{width:100%!important;min-width:0!important;min-height:76px!important;padding:12px 15px!important;border-bottom:1px solid #edf0f2!important}
+ .sidebar{min-height:calc(100dvh - 170px)!important}
+ .layout:not(.chat-open) .thread{display:none!important}
+ .layout.chat-open .thread{display:flex!important}
+ .layout.chat-open .thread-wallpaper-tools{display:none!important}
+ .layout.chat-open .thread-head{box-shadow:0 1px 0 #ffffff12}
+ .layout.chat-open .messages{scrollbar-width:thin}
+}
+@media(max-width:900px){
+ body:has(.layout.chat-open) .adv-unified-nav,
+ body:has(.layout.chat-open) .adv-alert-shortcut{display:none!important}
+}
 </style><link rel="stylesheet" href="./adventure-theme.css"><script defer src="./adventure-theme.js"></script><script defer src="./adventure-language.js"></script><link rel="stylesheet" href="./adventure-navigation.css"><script defer src="./adventure-navigation.js"></script>
 </head>
 <body><div class="app">
@@ -224,7 +256,7 @@ body{padding-bottom:calc(88px + env(safe-area-inset-bottom))!important}
 <div id="auth-notice" class="notice hidden">Please <a href="./account.html">sign in</a> to use private messages.</div>
 <div id="restricted-notice" class="notice hidden">Your account currently cannot send messages. You can still review existing conversations.</div>
 <div id="layout" class="layout hidden">
-<aside class="sidebar"><div class="side-head"><h2>Conversations</h2><input id="member-search" class="search" type="search" placeholder="Find an Adventurer…" aria-label="Find an Adventurer"></div><button type="button" class="conversation" data-ai-open="1" style="width:calc(100% - 18px);margin:9px;border:1px solid #dce9e8;border-radius:12px;background:#f0f8f7"><div class="avatar" style="background:#17324d;color:#f2b84b">✦</div><div class="person"><strong>Adventure AI</strong><div class="preview">Chat with your AI test partner</div></div><span aria-hidden="true">›</span></button><div id="conversation-list" class="list"><div class="empty-list">Loading conversations…</div></div>
+<aside class="sidebar"><div class="side-head"><div class="chat-list-heading"><h2>Chats</h2><button type="button" class="new-chat-btn" id="new-chat-btn">＋ New chat</button></div><label class="chat-search-label" for="member-search">Search chats and people</label><input id="member-search" class="search" type="search" placeholder="Search name or message…" aria-label="Search chats and people"></div><button type="button" class="conversation" data-ai-open="1" style="width:calc(100% - 18px);margin:9px;border:1px solid #dce9e8;border-radius:12px;background:#f0f8f7"><div class="avatar" style="background:#17324d;color:#f2b84b">✦</div><div class="person"><strong>Adventure AI</strong><div class="preview">Chat with your AI test partner</div></div><span aria-hidden="true">›</span></button><div id="conversation-list" class="list"><div class="empty-list">Loading conversations…</div></div>
 <div class="directory"><h3>Start a conversation</h3><div id="search-results" class="results"><div class="preview">Search for a discoverable member above.</div></div></div></aside>
 <section class="thread"><div id="thread-empty" class="welcome"><div class="symbol">✉️</div><h2>Make a connection</h2><p>Choose a conversation or find an Adventurer to send your first private message.</p></div>
 <div id="thread-view" class="hidden" style="display:flex;flex-direction:column;flex:1;min-height:0"><div class="thread-head"><button type="button" id="thread-back" aria-label="Back to chats">‹</button><div class="avatar" id="thread-avatar">A</div><div class="person"><strong id="thread-name">Adventurer</strong><small id="thread-handle">Private conversation</small></div><div class="thread-actions"><div class="call-picker"><button class="call-btn" id="call-picker-toggle" type="button" aria-expanded="false">☎ Call ▾</button><div class="call-picker-menu hidden" id="call-picker-menu"><button class="call-btn" id="video-call" type="button" title="Start video call">▣ Video call</button><button class="call-btn" id="audio-call" type="button" title="Start audio call">☎ Audio call</button></div></div><button class="small-btn" id="report-member">Report</button><button class="small-btn danger" id="block-member">Block</button></div></div><div class="thread-wallpaper-tools"><button type="button" class="wallpaper-trigger" id="wallpaper-toggle" aria-expanded="false">🎨 Chat background</button></div><div id="wallpaper-panel" class="wallpaper-panel" hidden><div class="wallpaper-label">Make this chat yours</div><div class="wallpaper-swatches" id="wallpaper-swatches"><button type="button" class="wallpaper-swatch" data-wallpaper="#efeae2" style="background:#efeae2" aria-label="Classic sand"></button><button type="button" class="wallpaper-swatch" data-wallpaper="#dcefe8" style="background:#dcefe8" aria-label="Fresh green"></button><button type="button" class="wallpaper-swatch" data-wallpaper="#dce8f6" style="background:#dce8f6" aria-label="Ocean blue"></button><button type="button" class="wallpaper-swatch" data-wallpaper="#f3e2ef" style="background:#f3e2ef" aria-label="Soft pink"></button><button type="button" class="wallpaper-swatch" data-wallpaper="#eee5d5" style="background:#eee5d5" aria-label="Warm cream"></button><button type="button" class="wallpaper-swatch" data-wallpaper="#252b38" style="background:#252b38" aria-label="Night mode"></button></div><button type="button" class="wallpaper-preset" data-wallpaper="adventure">✦ Adventure pattern</button><label class="wallpaper-preset" for="wallpaper-upload">＋ Use my photo</label><input id="wallpaper-upload" class="wallpaper-upload" type="file" accept="image/jpeg,image/png,image/webp" hidden><button type="button" id="wallpaper-reset" class="wallpaper-reset">Reset</button></div><div id="messages" class="messages" aria-live="polite"></div><form id="message-form" class="composer">
@@ -307,9 +339,10 @@ async function hydrateAvatars(rows){
   }catch(err){console.warn('Could not load Adventure chat avatar:',p.id,err);}
  }));
 }
-function renderConversations(latest={}){$('#conversation-list').innerHTML=conversations.length?conversations.map(c=>{const p=profileFor(c),m=latest[c.id];return '<button class="conversation '+(activeId===c.id?'active':'')+'" data-open="'+esc(c.id)+'">'+avatarHTML(p)+'<div class="person"><strong>'+esc(p.display_name)+'</strong><div class="preview">'+esc(m?(m.sender_id===user.id?'You: ':'')+m.body:'Start your conversation')+'</div></div></button>';}).join(''):'<div class="empty-list">No conversations yet. Find a member below to say hello.</div>';}
+function chatTime(value){if(!value)return '';const d=new Date(value);if(Number.isNaN(d.getTime()))return '';const now=new Date();const sameDay=d.toDateString()===now.toDateString();const yesterday=new Date(now);yesterday.setDate(now.getDate()-1);return sameDay?d.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}):d.toDateString()===yesterday.toDateString()?'Yesterday':d.toLocaleDateString([], {month:'short',day:'numeric'});}
+function renderConversations(latest={}){const q=$('#member-search').value.trim().toLowerCase();const rows=conversations.filter(c=>{const p=profileFor(c),m=latest[c.id];return !q||[p.display_name,p.username,m?.body].some(v=>String(v||'').toLowerCase().includes(q));});$('#conversation-list').innerHTML=rows.length?rows.map(c=>{const p=profileFor(c),m=latest[c.id],preview=m?(m.message_type==='voice'?'🎤 Voice message':m.body):'Start your conversation',time=chatTime(m?.created_at||c.last_message_at);return '<button class="conversation '+(activeId===c.id?'active':'')+'" data-open="'+esc(c.id)+'">'+avatarHTML(p)+'<div class="person"><strong>'+esc(p.display_name)+'</strong><div class="preview">'+esc(m?(m.sender_id===user.id?'You: ':'')+preview:preview)+'</div></div><span class="conversation-meta"><time class="conversation-time">'+esc(time)+'</time></span></button>';}).join(''):'<div class="empty-list">'+(q?'No matching chats. Search for a person below to start a conversation.':'No conversations yet. Tap New chat to say hello.')+'</div>';}
 async function loadConversations(){const {data,error}=await supabase.from('direct_conversations').select('id,participant_one,participant_two,last_message_at').order('last_message_at',{ascending:false}).limit(80);if(error){toast('Could not load conversations.');return;}conversations=data||[];const ids=[...new Set(conversations.map(c=>c.participant_one===user.id?c.participant_two:c.participant_one))];profiles={};if(ids.length){const r=await supabase.from('profiles').select('id,username,display_name,avatar_path').in('id',ids);await hydrateAvatars(r.data||[]);for(const p of r.data||[])profiles[p.id]=p;}
-const latest={};if(conversations.length){const m=await supabase.from('direct_messages').select('conversation_id,sender_id,body,created_at').in('conversation_id',conversations.map(c=>c.id)).order('created_at',{ascending:false}).limit(200);for(const x of m.data||[])if(!latest[x.conversation_id])latest[x.conversation_id]=x;}
+const latest={};if(conversations.length){const m=await supabase.from('direct_messages').select('conversation_id,sender_id,body,message_type,created_at').in('conversation_id',conversations.map(c=>c.id)).order('created_at',{ascending:false}).limit(200);for(const x of m.data||[])if(!latest[x.conversation_id])latest[x.conversation_id]=x;}
 renderConversations(latest);if(activeId&&!conversations.some(c=>c.id===activeId)){activeId=null;closeThread();}}
 function closeThread(){$('#layout').classList.remove('chat-open');if(channel){supabase.removeChannel(channel);channel=null;}if(aiChannel){supabase.removeChannel(aiChannel);aiChannel=null;}aiMode=false;$('#thread-view').classList.add('hidden');$('#thread-empty').classList.remove('hidden');}
 async function openConversation(id){const c=conversations.find(x=>x.id===id);if(!c)return;if(mediaRecorder?.state==='recording'){cancelVoiceHold=true;mediaRecorder.stop();}clearVoice();$('#layout').classList.add('chat-open');if(aiChannel){supabase.removeChannel(aiChannel);aiChannel=null;}aiMode=false;$('.thread-actions').classList.remove('hidden');$('.voice-tools').classList.remove('hidden');$('#record-voice').classList.remove('hidden');$('#voice-note-help').textContent='Voice notes are private to this conversation. Voice-to-text may be processed by your browser\'s speech service.';$('#voice-preview').classList.remove('hidden');$('#message-body').placeholder='Write a message…';activeId=id;activePerson=profileFor(c);await refreshChatAvatars();loadChatWallpaper();$('#thread-empty').classList.add('hidden');$('#thread-view').classList.remove('hidden');$('#thread-avatar').outerHTML=avatarHTML(activePerson,'avatar').replace('class="avatar"','class="avatar" id="thread-avatar"');$('#thread-name').textContent=activePerson.display_name||'Adventure member';$('#thread-handle').textContent=activePerson.username?'@'+activePerson.username:'Private conversation';$('#message-form').classList.toggle('hidden',!canInteract);callButtons(!canInteract);await loadMessages();if(channel)supabase.removeChannel(channel);channel=supabase.channel('dm-'+id).on('postgres_changes',{event:'INSERT',schema:'public',table:'direct_messages',filter:'conversation_id=eq.'+id},async payload=>{if(payload.new.sender_id!==user.id)await loadMessages();await loadConversations();}).subscribe();}
@@ -333,7 +366,8 @@ async function startConversation(id){const {data,error}=await supabase.rpc('star
 $('#thread-back').addEventListener('click',()=>$('#layout').classList.remove('chat-open'));
 $('.sidebar').addEventListener('click',e=>{const ai=e.target.closest('[data-ai-open]');if(ai){openAiChat();return;}const b=e.target.closest('[data-open]');if(b)openConversation(b.dataset.open);});
 $('#search-results').addEventListener('click',e=>{const b=e.target.closest('[data-start]');if(b)startConversation(b.dataset.start);});
-$('#member-search').addEventListener('input',()=>{clearTimeout(searchTimer);searchTimer=setTimeout(searchMembers,250);});
+$('#member-search').addEventListener('input',()=>{clearTimeout(searchTimer);renderConversations();searchTimer=setTimeout(searchMembers,250);});
+$('#new-chat-btn').addEventListener('click',()=>{$('#member-search').focus();$('#member-search').scrollIntoView({behavior:'smooth',block:'center'});});
 function clearVoice(){voiceBlob=null;voiceDuration=0;if(voiceUrl)URL.revokeObjectURL(voiceUrl);voiceUrl=null;$('#voice-preview').style.display='none';$('#voice-preview-player').removeAttribute('src');$('#record-voice').classList.remove('recording');$('#record-voice').textContent='🎙️ Record voice';}
 let cancelVoiceHold=false;
 async function beginVoiceCapture(){
