@@ -60,6 +60,16 @@ Last updated: 2026-11-25 (release-readiness source audit)
 - [ ] Complete authenticated owner, ordinary-member and anonymous end-to-end browser tests.
 - [ ] Finalise legal Terms and Privacy details before launch.
 
+## Adventure Admin — Google Analytics visitor reporting (2026-12-24)
+
+- [x] Added a dedicated Google Analytics visitor panel inside the existing owner-only Analytics & system checks view.
+- [x] Added a JWT-protected `adventure-visitor-analytics` Edge Function (ACTIVE, version 1). It calls the GA4 Data API server-side and first checks the existing owner-only `admin_overview` RPC; no Google credentials are exposed to the browser.
+- [x] The report is designed to show 7-day active visitors, new visitors, sessions, realtime active users, daily trend, acquisition sources, countries and device categories.
+- [x] Source code is stored at `supabase/functions/adventure-visitor-analytics/index.ts`; admin UI is in `admin.html`.
+- [ ] Google service-account access is not configured yet. Add the server-side Edge Function secrets `GA4_PROPERTY_ID` (Adventure GA4 property ID: `571054633`) and `GOOGLE_SERVICE_ACCOUNT_JSON`. Enable the Google Analytics Data API and grant the service-account email Viewer access to the Adventure GA4 property first.
+- [ ] After secrets are configured, test with the owner account and confirm the dashboard displays real GA4 reports. The panel deliberately shows a setup message rather than fabricated visitor numbers until the connection succeeds.
+- [ ] Verify GitHub Pages deployment and mobile dashboard rendering.
+
 ## Messaging experience — WhatsApp-inspired refresh (2026-12-24)
 
 - [x] Preserved the existing private messaging backend and direct-message data model.
