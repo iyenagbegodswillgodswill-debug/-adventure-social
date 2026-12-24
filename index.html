@@ -589,7 +589,8 @@ async function loadFeedExtras(){
   supabase.from('adventure_events').select('id,title,description,country,city,starts_at,created_at').eq('status','published').order('starts_at',{ascending:true}).limit(12),
   supabase.from('studio_tracks').select('id,artist_name,track_title,genre,description,storage_path,created_at').eq('status','approved').order('created_at',{ascending:false}).limit(20),
   supabase.from('movie_catalog').select('id,title,description,content_type,genre,country,release_date,poster_url,trailer_url,video_path,created_at').eq('status','published').eq('access_mode','free').order('release_date',{ascending:false,nullsFirst:false}).order('created_at',{ascending:false}).limit(20),
-  fetch('https://fhjhbkbyglchiiunwohy.supabase.co/functions/v1/adventure-music-discovery?days=21',{headers:{apikey:'sb_publishable_hAnq_0mwuXZowP77K-xluA_yHRhlyhq'}}).then(r=>r.ok?r.json():{releases:[]})
+  fetch('https://fhjhbkbyglchiiunwohy.supabase.co/functions/v1/adventure-music-discovery?days=21',{headers:{apikey:'sb_publishable_hAnq_0mwuXZowP77K-xluA_yHRhlyhq'}}).then(r=>r.ok?r.json():{releases:[]}),
+  supabase.from('music_releases').select('id,artist_name,release_title,genre,country,artwork_url,listen_url,music_video_url,created_at').eq('status','approved').order('created_at',{ascending:false}).limit(24)
  ]);
  const news=tasks[0].status==='fulfilled'?(tasks[0].value.items||[]):[];
  const videos=tasks[1].status==='fulfilled'?(tasks[1].value.data||[]):[];
@@ -606,7 +607,9 @@ async function loadFeedExtras(){
  const listingLikeRows=listingLikes.data||[],listingCommentRows=listingComments.data||[];
  const events=tasks[3].status==='fulfilled'?(tasks[3].value.data||[]):[];
  const studioTracks=tasks[4].status==='fulfilled'?(tasks[4].value.data||[]):[];
- const globalMusic=tasks[6].status==='fulfilled'?(tasks[6].value.releases||[]):[];
+ const discoveredMusic=tasks[6].status==='fulfilled'?(tasks[6].value.releases||[]):[];
+ const approvedMusic=tasks[7].status==='fulfilled'?(tasks[7].value.data||[]):[];
+ const globalMusic=[...discoveredMusic,...approvedMusic.map(m=>({id:m.id,title:m.release_title,artist:m.artist_name,artworkUrl:m.artwork_url,genre:m.genre,country:m.country,source:'adventure'}))].filter((m,i,a)=>a.findIndex(x=>(x.id&&m.id&&x.id===m.id)||((x.title||'').toLowerCase()===(m.title||'').toLowerCase()&&(x.artist||'').toLowerCase()===(m.artist||'').toLowerCase()))===i).slice(0,24);
  const publishedMovies=tasks[5].status==='fulfilled'?(tasks[5].value.data||[]):[];
  const movieVideoPaths=publishedMovies.map(m=>m.video_path).filter(Boolean);
  const movieSigned=movieVideoPaths.length?await supabase.storage.from('adventure-movies').createSignedUrls(movieVideoPaths,900).catch(()=>({data:[]})):{data:[]};
