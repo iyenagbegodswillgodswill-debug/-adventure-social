@@ -96,3 +96,17 @@ Implementation commit: `6615cd478204520db4367bbe3241488238738c37`.
 Static source checks passed for: published/free-only eligibility, card-to-original-route link, Movies filter and empty state, preservation of the main posts query, preservation of existing News/Marketplace/Events/music-video/Studio extras, and preservation of deferred extras loading. The Movies, Art House, Photo Studio and Game Center source files were confirmed unchanged.
 
 Not yet verified: live browser rendering, mobile layout, signed-in/signed-out runtime behavior, real catalogue records, or GitHub Pages deployment. Do not describe this integration as live-tested until those checks are completed.
+
+## Feed video autoplay — 2026-12-24
+
+The Feed now has an additive, in-view autoplay layer for eligible public video content:
+
+- Member video posts, approved music-video links, curated official movie/channel embeds, and published/free movie catalogue entries with an authorised video or trailer source can play inline in the Feed.
+- HTML5 videos start muted and inline; YouTube/Vimeo embeds are loaded only when they enter the viewing area and request muted autoplay.
+- Playback is limited to the item currently in view. Items pause when scrolled away, and playback is paused when the document is backgrounded.
+- Videos with no playable source remain poster/preview cards. Movie catalogue reads still require `status=published` and `access_mode=free`; member-uploaded movie files use short-lived signed URLs from the existing private `adventure-movies` bucket.
+- No new post rows, database schema, RLS rules, storage policies, or feature workflows were created or changed.
+
+Browser restrictions still apply: autoplay is muted by design, and a browser, publisher embed, reduced-motion preference, or data-saver setting may prevent autoplay. The user can use the player controls to enable sound or play manually.
+
+Static source review is not a substitute for live device testing. Verify on iPhone and Android, signed-in and signed-out, with hosted uploads, YouTube/Vimeo trailers, slow connections, reduced-motion, data-saver and scroll-away pause behavior before treating this as fully validated.
