@@ -8,3 +8,6 @@
 body{padding-bottom:calc(86px + env(safe-area-inset-bottom))!important}
 @media(min-width:900px){.adv-unified-nav{bottom:12px!important;border:1px solid #303036!important;border-radius:18px!important;width:min(620px,90vw)!important;padding:8px 14px!important}.adv-unified-nav .adv-nav-item{font-size:11px!important}body{padding-bottom:100px!important}}
 @media(prefers-reduced-motion:reduce){.adv-unified-nav *{transition:none!important}}
+.adv-alert-shortcut{position:fixed!important;right:max(16px,calc((100vw - 760px)/2 + 16px))!important;bottom:calc(78px + env(safe-area-inset-bottom))!important;z-index:99989!important;width:42px!important;height:42px!important;display:grid!important;place-items:center!important;border:1px solid #594522!important;border-radius:50%!important;background:#17171b!important;color:#f0cc7b!important;box-shadow:0 5px 18px #0009!important;text-decoration:none!important}
+.adv-alert-shortcut svg{width:20px!important;height:20px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.8!important;stroke-linecap:round!important;stroke-linejoin:round!important}
+@media(min-width:900px){.adv-alert-shortcut{bottom:calc(88px + env(safe-area-inset-bottom))!important}}
