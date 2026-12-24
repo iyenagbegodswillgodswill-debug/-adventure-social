@@ -774,8 +774,9 @@ Product decision confirmed 2026-12-24:
 ## Feed media viewing and upload access — 2026-12-24
 - [x] Feed photos are now clear tap targets that open in an in-app full-screen viewer; close button, backdrop tap and Escape close the viewer.
 - [x] Feed videos retain inline controls/autoplay behavior and now have an explicit full-screen viewer action.
-- [x] Expanded the native file picker accept hint to image/* and video/* so mobile photo libraries expose a wider range of compatible media; the existing supported MIME checks, 8 MB photo limit, 50 MB video limit and 60-second video limit remain enforced.
-- [x] Confirmed the private adventure-post-media bucket allows JPEG/PNG/WebP/HEIC/HEIF and MP4/WebM/QuickTime up to 50 MB. Confirmed Storage upload policy requires an existing owned post row and an eligible active member; no RLS or bucket policy was changed.
+- [x] Expanded the native file picker accept hint to image/* and video/* so mobile photo libraries expose a wider range of compatible media; the existing supported MIME checks, 8 MB photo limit and 50 MB video limit remain enforced; Feed video duration is now capped at 10 minutes.
+- [x] Confirmed the private adventure-post-media bucket allows JPEG/PNG/WebP/HEIC/HEIF and MP4/WebM/QuickTime up to 50 MB. The Feed client accepts videos up to 10 minutes, but the 50 MB bucket cap still applies. Confirmed Storage upload policy requires an existing owned post row and an eligible active member; no RLS or bucket policy was changed.
 - [ ] User-reported video upload failure still needs a real iPhone/Android upload attempt and the exact on-screen error if it persists. The code already displays Supabase upload errors; source inspection alone cannot establish successful device upload.
 - [ ] Verify full-screen photo/video playback, uploads from phone gallery, preview, publication, signed playback and visibility using two real member accounts.
-- Implementation commit: b05d3c4671f8e014be1fc6d173a8c458f5306b52.
+- Original media-viewer implementation commit: b05d3c4671f8e014be1fc6d173a8c458f5306b52.
+- Feed video duration increase commit: 88c71e1028cd55fe0b2bf8395a58cd790b6f14c3.
