@@ -65,6 +65,7 @@ Last updated: 2026-11-25 (release-readiness source audit)
 - [x] Preserved the existing private messaging backend and direct-message data model.
 - [x] Explore now provides a visible directory for People, Communities, Businesses, Events, Marketplace, News, Music Hub, Movies, Game Center, Music Studio, Art House, Photo Studio, Create Centre and Messages; each opens its own existing destination.
 - [x] Community, Business and Event directory shortcuts activate the correct existing Explore tab, rather than linking to a hidden panel.
+- [x] Fixed the audio/video Call menu so it opens, closes on outside tap/Escape and closes when a chat is opened; New Chat now opens/closes the member directory, which stays out of the way until requested, and chat search no longer triggers member search at the same time.
 - [x] Refined the chat list with a clear Chats heading, New chat shortcut, local conversation search, member search, latest-message previews and compact timestamps.
 - [x] Kept voice-note recording and playback, voice-to-text, AI writing assist, personal chat wallpapers, reporting/blocking and existing audio/video call flows.
 - [x] On phones, opening a conversation now uses the full-screen chat layout and hides the five-tab navigation and floating notification shortcut so they do not cover the message composer.
