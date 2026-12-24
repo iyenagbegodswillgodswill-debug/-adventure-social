@@ -750,3 +750,22 @@ Latest service-worker cache commit: `ee8ff70318f35328da1458cffe8cd14d778dd785`.
 - [ ] Browser/mobile visual testing and click-through testing are still required for every destination and feature entry point.
 - [ ] Confirm the GitHub Pages deployment for the latest navigation commits before treating the new navigation as live.
 - [ ] Review Create links and Explore groupings with real signed-in and signed-out sessions; retain the existing registration-closed release gate.
+
+
+## Adventure Voice — post-launch community feedback (planned)
+
+Product decision confirmed 2026-12-24:
+- Invite members to review Adventure only after they have had time to use it; never interrupt onboarding or force a review.
+- Collect an optional rating, what members like, feature ideas, and problem reports.
+- Keep submissions private to the member and authorised Adventure owner/review team; do not publish feedback automatically.
+- Provide an anonymous option only after a secure abuse-control and privacy design is approved.
+- Owner review should group recurring themes, track status and capture decisions so members' suggestions can inform the roadmap.
+- Do not claim this feature is implemented yet. Before coding, inspect the existing owner support/review dashboard and support-ticket RLS; decide whether feedback needs a dedicated table or can safely extend an existing private workflow. Add a low-frequency invitation trigger based on meaningful use, with dismissal/snooze controls and no onboarding interruption.
+- No database, RLS, admin dashboard or user-facing feedback UI was changed in this planning entry.
+
+## Feed music discovery fallback — 2026-12-24
+- [x] Added an approved music_releases fallback query to the top Feed music discovery row when the external adventure-music-discovery source returns fewer items or none.
+- [x] Normalised approved Adventure releases into the existing horizontal music-card model and de-duplicated matching IDs / title-artist pairs.
+- [x] Existing external discovery results remain first; no changes to Music Hub submission, rights review, music playback or database policies.
+- [ ] Verify the live Edge Function response and real approved-release records on a signed-in and signed-out mobile session.
+- Implementation commit: 20ce7906370a5f96bee92c9fd28262163a34eaf7.
