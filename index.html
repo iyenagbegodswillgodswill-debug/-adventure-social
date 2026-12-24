@@ -743,21 +743,21 @@ async function loadFeed(){
  feedMessage.classList.add('hidden');
  const sessionResult=await getAdventureSessionSafe();
  if(requestId!==feedLoadSequence)return;
- if(sessionResult?.error&&!adventureAuthReady){
-  // Do not label an existing member as signed out while Supabase is still restoring the saved session.
+ const authStillRestoring=!!sessionResult?.error&&!adventureAuthReady;
+ // Never restart this load before its 4.5-second session check finishes: doing so increments
+ // feedLoadSequence and cancels every attempt before it can reach the posts query.
+ // Read-only posts loading must continue while auth restores; the Supabase client still
+ // attaches any persisted access token to the request. A later auth event refreshes member UI.
+ if(authStillRestoring){
   guest.classList.add('hidden');
-  composer.classList.toggle('hidden',!currentUser);
   feedMessage.textContent='Restoring your Adventure sign-in…';
   feedMessage.classList.remove('hidden');
-  setTimeout(()=>{if(requestId===feedLoadSequence)loadFeed();},1500);
-  return;
+ }else{
+  const resolvedSession=adventureAuthReady?adventureAuthSession:sessionResult?.data?.session;
+  currentUser=resolvedSession?.user||null;
+  guest.classList.toggle('hidden',!!currentUser);
  }
- // Auth events can arrive while getSession() is resolving. Prefer the newest event snapshot
- // so an older null result cannot overwrite a restored signed-in member.
- const resolvedSession=adventureAuthReady?adventureAuthSession:sessionResult?.data?.session;
- currentUser=resolvedSession?.user||null;
  feedCanInteract=false;
- guest.classList.toggle('hidden',!!currentUser);
  composer.classList.toggle('hidden',!currentUser);
  // These are secondary services. They must never prevent community posts from loading.
  loadAdventureStories().catch(error=>console.warn('Stories could not finish loading:',error));
