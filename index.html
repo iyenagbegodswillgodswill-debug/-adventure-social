@@ -523,7 +523,7 @@ function setupFeedAutoplay(){
   media.forEach(other=>{if(other!==item)pauseItem(other);});
   if(item.tagName==='VIDEO'){item.muted=true;item.playsInline=true;item.play().catch(()=>{});return;}
   if(item.dataset.loaded!=='true'){
-   try{const u=new URL(item.dataset.src,location.href);u.searchParams.set('autoplay','1');u.searchParams.set('mute','1');u.searchParams.set('muted','1');u.searchParams.set('playsinline','1');u.searchParams.set('enablejsapi','1');u.searchParams.set('origin',location.origin);item.src=u.href;item.dataset.loaded='true';}
+   try{const u=new URL(item.dataset.src,location.href);u.searchParams.set('autoplay','1');u.searchParams.set('mute','1');u.searchParams.set('muted','1');u.searchParams.set('playsinline','1');u.searchParams.set('enablejsapi','1');u.searchParams.set('api','1');u.searchParams.set('origin',location.origin);item.src=u.href;item.dataset.loaded='true';}
    catch(e){}
   }else{
    try{item.contentWindow.postMessage(JSON.stringify({event:'command',func:'mute',args:[]}),'*');item.contentWindow.postMessage(JSON.stringify({event:'command',func:'playVideo',args:[]}),'*');item.contentWindow.postMessage(JSON.stringify({method:'setVolume',value:0}),'*');item.contentWindow.postMessage(JSON.stringify({method:'play'}),'*');}catch(e){}
