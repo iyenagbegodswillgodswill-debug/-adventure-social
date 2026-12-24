@@ -708,6 +708,15 @@ async function loadFeed(){
  const avatarRows=profileRows.filter(p=>p.avatar_path&&!avatarDataUrl(p.avatar_path));
  const avatarSigned=avatarRows.length?await supabase.storage.from('adventure-avatars').createSignedUrls(avatarRows.map(p=>p.avatar_path),1800):{data:[]};
  const avatarUrls=new Map((avatarSigned.data||[]).map(x=>[x.path,x.signedUrl]));
+ // If a signed URL is not returned for a profile image, try the authenticated
+ // Storage download path before falling back to initials in the feed.
+ await Promise.all(avatarRows.map(async p=>{
+  if(avatarUrls.get(p.avatar_path))return;
+  try{
+   const {data:blob,error:photoError}=await supabase.storage.from('adventure-avatars').download(p.avatar_path);
+   if(!photoError&&blob)avatarUrls.set(p.avatar_path,URL.createObjectURL(blob));
+  }catch(photoError){console.warn('Feed avatar download failed:',photoError);}
+ }));
  feedProfiles=Object.fromEntries(profileRows.map(p=>[p.id,{...p,avatar_url:p.avatar_path?(avatarDataUrl(p.avatar_path)||avatarUrls.get(p.avatar_path)||null):null}]));
  await loadFeedExtras();renderFeed();
 }
