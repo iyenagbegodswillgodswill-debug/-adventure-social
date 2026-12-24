@@ -36,7 +36,7 @@ body{padding-bottom:calc(88px + env(safe-area-inset-bottom))!important}
 <div class="section"><h2 id="heading">Top stories</h2><span class="muted" id="count"></span></div><div class="status" id="status">Loading the latest headlines…</div><section class="grid" id="stories"></section>
 <div class="notice">Adventure displays publisher-attributed headlines and short feed summaries. Full copyrighted articles remain the property of their publishers. The original publisher link is available from each story when you choose to open it.</div></main><footer>Adventure News · Explore. Understand. Connect.</footer>
 <script type="module">
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.0";
+const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/+esm').catch(() => import('https://esm.sh/@supabase/supabase-js@2.57.0'));
 const supabase=createClient("https://fhjhbkbyglchiiunwohy.supabase.co","sb_publishable_hAnq_0mwuXZowP77K-xluA_yHRhlyhq",{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 let newsUser=null,newsLikes=new Map(),newsLiked=new Set(),newsActiveItem=null;
 const API="https://fhjhbkbyglchiiunwohy.supabase.co/functions/v1/adventure-news-feed?news_media=4";
