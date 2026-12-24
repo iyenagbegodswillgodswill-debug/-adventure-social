@@ -714,29 +714,29 @@ async function loadFeed(){
  const mediaRows=feedPosts.filter(p=>p.media_path);if(mediaRows.length){const imageVideoRows=mediaRows.filter(p=>p.media_type!=='audio'),audioRows=mediaRows.filter(p=>p.media_type==='audio');const [mediaSigned,audioSigned]=await Promise.all([imageVideoRows.length?supabase.storage.from('adventure-post-media').createSignedUrls(imageVideoRows.map(p=>p.media_path),300):Promise.resolve({data:[]}),audioRows.length?supabase.storage.from('adventure-studio-audio').createSignedUrls(audioRows.map(p=>p.media_path),300):Promise.resolve({data:[]})]);const urlMap=new Map([...(mediaSigned.data||[]),...(audioSigned.data||[])].map(x=>[x.path,x.signedUrl]));feedPosts=feedPosts.map(p=>({...p,media_url:urlMap.get(p.media_path)||null}));}
  if(!feedPosts.length){feedProfiles={};feedComments=[];feedLiked.clear();renderFeed();loadFeedExtras().then(renderFeed).catch(e=>console.warn('Feed extras could not finish loading:',e));return;}
  const ids=feedPosts.map(p=>p.id),userIds=[...new Set(feedPosts.map(p=>p.author_id))];
- const [commentsResult,likesResult,profilesResult]=await Promise.all([
-  supabase.from('post_comments').select('id,post_id,author_id,body,moderation_status,moderation_reason,created_at').in('post_id',ids).order('created_at',{ascending:false}).limit(120),
-  supabase.from('post_likes').select('post_id').eq('user_id',currentUser.id).in('post_id',ids),
-  supabase.from('profiles').select('id,display_name,username,country,avatar_path').in('id',userIds)
+ const detailResults=await Promise.race([
+  Promise.all([
+   supabase.from('post_comments').select('id,post_id,author_id,body,moderation_status,moderation_reason,created_at').in('post_id',ids).order('created_at',{ascending:false}).limit(120),
+   supabase.from('post_likes').select('post_id').eq('user_id',currentUser.id).in('post_id',ids),
+   supabase.from('profiles').select('id,display_name,username,country,avatar_path').in('id',userIds)
+  ]),
+  new Promise(resolve=>setTimeout(()=>resolve(null),5000))
  ]);
+ const [commentsResult,likesResult,profilesResult]=detailResults||[
+  {data:[],error:new Error('Post details timed out.')},
+  {data:[],error:new Error('Post likes timed out.')},
+  {data:[],error:new Error('Post profiles timed out.')}
+ ];
  feedComments=commentsResult.data||[];feedLiked=new Set((likesResult.data||[]).map(x=>x.post_id));
  const allProfileIds=[...new Set([...userIds,...feedComments.map(c=>c.author_id)])];
  const extraIds=allProfileIds.filter(id=>!userIds.includes(id));
  let extraProfiles=[];
- if(extraIds.length){const x=await supabase.from('profiles').select('id,display_name,username,country,avatar_path').in('id',extraIds);extraProfiles=x.data||[];}
+ if(extraIds.length){const x=await Promise.race([supabase.from('profiles').select('id,display_name,username,country,avatar_path').in('id',extraIds),new Promise(resolve=>setTimeout(()=>resolve({data:[],error:new Error('Additional profiles timed out.')}),3500))]);extraProfiles=x.data||[];}
  const profileRows=[...(profilesResult.data||[]),...extraProfiles];
  const avatarRows=profileRows.filter(p=>p.avatar_path&&!avatarDataUrl(p.avatar_path));
  const avatarSigned=avatarRows.length?await supabase.storage.from('adventure-avatars').createSignedUrls(avatarRows.map(p=>p.avatar_path),1800):{data:[]};
  const avatarUrls=new Map((avatarSigned.data||[]).map(x=>[x.path,x.signedUrl]));
- // If a signed URL is not returned for a profile image, try the authenticated
- // Storage download path before falling back to initials in the feed.
- await Promise.all(avatarRows.map(async p=>{
-  if(avatarUrls.get(p.avatar_path))return;
-  try{
-   const {data:blob,error:photoError}=await supabase.storage.from('adventure-avatars').download(p.avatar_path);
-   if(!photoError&&blob)avatarUrls.set(p.avatar_path,URL.createObjectURL(blob));
-  }catch(photoError){console.warn('Feed avatar download failed:',photoError);}
- }));
+ // Avatar downloads are optional. Never let a slow phone's storage request hold up the feed.
  feedProfiles=Object.fromEntries(profileRows.map(p=>[p.id,{...p,avatar_url:p.avatar_path?(avatarDataUrl(p.avatar_path)||avatarUrls.get(p.avatar_path)||null):null}]));
  renderFeed();
  // News, marketplace, music and events enrich the feed after community posts are already usable.
