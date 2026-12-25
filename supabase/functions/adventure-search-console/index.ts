@@ -49,8 +49,8 @@ Deno.serve(async(req:Request)=>{
   const {data:owner,error:ownerError}=await client.rpc("admin_overview");
   if(ownerError||!owner) return response({error:"Only the authorised Adventure owner can view Search Console analytics."},403);
   const raw=Deno.env.get("GOOGLE_SERVICE_ACCOUNT_JSON");
-  const siteUrl=Deno.env.get("GSC_SITE_URL");
-  if(!raw||!siteUrl) return response({configured:false,requiredSecrets:["GOOGLE_SERVICE_ACCOUNT_JSON","GSC_SITE_URL"],message:"Search Console access is not yet connected to Adventure Admin."});
+  const siteUrl=Deno.env.get("GSC_SITE_URL")||"https://iyenagbegodswillgodswill-debug.github.io/-adventure-social/";
+  if(!raw) return response({configured:false,requiredSecrets:["GOOGLE_SERVICE_ACCOUNT_JSON"],message:"Search Console access is not yet connected to Adventure Admin."});
   try {
     const account=JSON.parse(raw);
     if(!account.client_email||!account.private_key) throw new Error("Google service-account JSON is missing client_email or private_key.");
