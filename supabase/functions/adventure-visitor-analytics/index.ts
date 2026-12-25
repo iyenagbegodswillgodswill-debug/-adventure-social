@@ -111,12 +111,12 @@ Deno.serve(async (req: Request) => {
   const { data: ownerCheck, error: ownerError } = await ownerClient.rpc("admin_overview");
   if (ownerError || !ownerCheck) return response({ error: "Only the authorised Adventure owner can view visitor analytics." }, 403);
 
-  const propertyId = Deno.env.get("GA4_PROPERTY_ID");
+  const propertyId = Deno.env.get("GA4_PROPERTY_ID") || "571054633";
   const serviceAccountRaw = Deno.env.get("GOOGLE_SERVICE_ACCOUNT_JSON");
-  if (!propertyId || !serviceAccountRaw) {
+  if (!serviceAccountRaw) {
     return response({
       configured: false,
-      requiredSecrets: ["GA4_PROPERTY_ID", "GOOGLE_SERVICE_ACCOUNT_JSON"],
+      requiredSecrets: ["GOOGLE_SERVICE_ACCOUNT_JSON"],
       message: "Google Analytics access is not connected to Adventure Admin yet.",
     }, 200);
   }
