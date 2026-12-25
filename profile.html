@@ -28,6 +28,7 @@
     <div class="stat"><strong id="likes-count">0</strong><span>Likes received</span></div>
    </div>
    <div class="join" id="video-count"></div>
+   <div id="welcome-gifts" class="notice hidden" style="margin-top:14px;background:#fff8e9;border:1px solid #ead7a2"><strong>🎁 Your Adventure welcome gifts</strong><div id="welcome-gifts-list" style="margin-top:8px"></div></div>
   </div>
  </section>
  <section class="card hidden" id="follow-requests-card"><div class="modal-head"><h2>Follow requests <span id="request-count"></span></h2></div><div id="follow-requests-list" class="list"><div class="notice">Loading requests…</div></div></section>
@@ -49,7 +50,15 @@ function fmt(n){return Number(n||0).toLocaleString()}
 function age(date){const d=new Date(date);if(!date||isNaN(d))return 'Member';let m=(new Date().getFullYear()-d.getFullYear())*12+(new Date().getMonth()-d.getMonth());if(new Date().getDate()<d.getDate())m--;if(m<1)return 'Joined today';const y=Math.floor(m/12),r=m%12;return 'On Adventure for '+(y?y+' year'+(y===1?'':'s')+(r?' ':''):'')+(r?r+' month'+(r===1?'':'s'):'')}
 function personHtml(p,action=''){const initials=(p.display_name||'A').trim().slice(0,1).toUpperCase();const control=action==='unfollow'?'<button class="list-action" data-unfollow="'+esc(p.id)+'">Unfollow</button>':action==='remove'?'<button class="list-action" data-remove-follower="'+esc(p.id)+'">Remove</button>':'';return '<div class="person"><a class="mini" href="./profile.html?id='+encodeURIComponent(p.id)+'">'+esc(initials)+'</a><div class="detail"><strong>'+esc(p.display_name||'Adventure member')+(p.badge_type?'<span class="adv-verified-badge '+(p.badge_type==='founder'?'founder':'')+'" role="img" aria-label="'+(p.badge_type==='founder'?'Adventure Founder':'Adventure Verified')+'" title="'+(p.badge_type==='founder'?'Adventure Founder':'Adventure Verified')+'"><img src="./assets/adventure-icon.svg" alt=""></span>':'')+'</strong><div class="muted">'+(p.username?'@'+esc(p.username):'Adventure member')+'</div></div>'+control+'</div>'}
 function setTab(tab){document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));['posts','videos','reposts','friends','watchlater'].forEach(k=>$('#profile-'+k).classList.toggle('hidden',k!==tab))}
-async function signedMedia(path){if(!path)return null;const {data,error}=await supabase.storage.from('adventure-post-media').createSignedUrl(path,3600);return error?null:data?.signedUrl||null}
+async function signedMedia(path){if(!path)return null;const {data,error}=await supabase.storage.from('adventure-post-media').createSignedUrl(path,3600);if(error){console.warn('Post media URL could not be created:',path,error.message);return null;}return data?.signedUrl||null}
+async function loadWelcomeGifts(){
+ const panel=$('#welcome-gifts'),host=$('#welcome-gifts-list');
+ const {data,error}=await supabase.from('member_welcome_gifts').select('id,title,message,status,created_at').eq('user_id',viewer.id).order('created_at',{ascending:false}).limit(20);
+ if(error){console.warn('Welcome gifts could not be loaded:',error.message);return;}
+ if(!data?.length)return;
+ panel.classList.remove('hidden');
+ host.innerHTML=data.map(g=>'<div style="padding:10px;margin:7px 0;background:#fff;border:1px solid #ead7a2;border-radius:10px"><strong>'+esc(g.title)+'</strong><div style="font-size:13px;margin:3px 0">'+esc(g.message||'A welcome gift from Adventure.')+'</div><span class="muted">'+(g.status==='active'?'Ready to claim':g.status==='redeemed'?'Claimed':'Revoked')+'</span>'+(g.status==='active'?'<button class="btn primary" data-claim-gift="'+esc(g.id)+'" style="display:block;margin-top:8px">Claim gift</button>':'')+'</div>').join('');
+}
 async function openList(which){const rows=which==='followers'?followers:which==='following'?following:which==='friends'?friends:[];$('#list-title').textContent=which[0].toUpperCase()+which.slice(1);const action=which==='followers'&&$('#profile-content').dataset.own==='true'?'remove':which==='following'&&$('#profile-content').dataset.own==='true'?'unfollow':'';$('#list-content').innerHTML=rows.length?rows.map(p=>personHtml(p,action)).join(''):'<div class="notice">No '+which+' yet.</div>';$('#list-modal').classList.remove('hidden')}
 async function load(){
  const {data:{session}}=await supabase.auth.getSession();viewer=session?.user||null;
@@ -80,12 +89,31 @@ async function load(){
  const postIds=posts.map(x=>x.id);let likes=0;
  if(postIds.length){const {count,error}=await supabase.from('post_likes').select('post_id',{count:'exact',head:true}).in('post_id',postIds);if(!error)likes=count||0;}
  $('#likes-count').textContent=fmt(likes);const videos=posts.filter(x=>x.media_type==='video');$('#video-count').textContent=fmt(videos.length)+' videos posted';
- async function renderTiles(rows,target){const host=$(target);host.innerHTML='';if(!rows.length){host.innerHTML='<div class="notice">Nothing posted here yet.</div>';return}for(const post of rows){const tile=document.createElement('a');tile.className='tile';tile.href='./index.html?post='+encodeURIComponent(post.id);if(post.media_path){const url=await signedMedia(post.media_path);if(url){if(post.media_type==='video'){tile.innerHTML='<video muted playsinline preload="metadata" src="'+esc(url)+'"></video><span class="play">▶</span>'}else tile.innerHTML='<img loading="lazy" src="'+esc(url)+'" alt="Post photo">';}else tile.textContent=post.body||'Media unavailable'}else{tile.style.cssText='display:grid;place-items:center;padding:12px;text-decoration:none;font-size:13px;overflow-wrap:anywhere';tile.textContent=post.body||'Text post'}host.append(tile)}}
+ async function renderTiles(rows,target){
+ const host=$(target);host.innerHTML='';
+ if(!rows.length){host.innerHTML='<div class="notice">Nothing posted here yet.</div>';return;}
+ for(const post of rows){
+  const tile=document.createElement('a');tile.className='tile';tile.href='./index.html?post='+encodeURIComponent(post.id);
+  if(post.media_path){
+   const url=await signedMedia(post.media_path);
+   if(url&&post.media_type==='video'){
+    const video=document.createElement('video');video.muted=true;video.playsInline=true;video.preload='metadata';video.src=url;
+    video.onerror=async()=>{const retry=await signedMedia(post.media_path);if(retry&&retry!==video.src)video.src=retry;else tile.textContent=post.body||'Video could not be loaded';};
+    tile.append(video);const play=document.createElement('span');play.className='play';play.textContent='▶';tile.append(play);
+   }else if(url){
+    const img=document.createElement('img');img.loading='lazy';img.alt='Post photo';img.src=url;
+    img.onerror=async()=>{const retry=await signedMedia(post.media_path);if(retry&&retry!==img.src)img.src=retry;else{tile.innerHTML='';tile.textContent=post.body||'Photo could not be loaded';}};
+    tile.append(img);
+   }else{tile.textContent=post.body||'Media could not be loaded';}
+  }else{tile.style.cssText='display:grid;place-items:center;padding:12px;text-decoration:none;font-size:13px;overflow-wrap:anywhere';tile.textContent=post.body||'Text post';}
+  host.append(tile);
+ }
+}
  await renderTiles(posts,'#profile-posts');await renderTiles(videos,'#profile-videos');await renderTiles(reposts.map(x=>x.posts),'#profile-reposts');
  if(own){$('#watchlater-tab').classList.remove('hidden');const {data:saves,error:savesError}=await supabase.from('movie_saves').select('movie_id,saved_at').eq('user_id',viewer.id).order('saved_at',{ascending:false});const ids=(saves||[]).map(x=>x.movie_id);const host=$('#profile-watchlater');if(savesError){host.innerHTML='<div class="notice">Your saved videos could not be loaded.</div>';}else if(!ids.length){host.innerHTML='<div class="notice">Your Watch Later list is empty. Save a film or music video from Adventure Movies.</div>';}else{const {data:movies}=await supabase.from('movie_catalog').select('id,title,content_type,poster_url,video_path,video_mime').in('id',ids).eq('status','published').eq('access_mode','free');const byId=new Map((movies||[]).map(m=>[m.id,m]));host.innerHTML=ids.map(id=>{const m=byId.get(id);if(!m)return '';const poster=m.poster_url?'<img loading="lazy" src="'+esc(m.poster_url)+'" alt="'+esc(m.title)+' poster">':'<div style="display:grid;place-items:center;height:100%">▶</div>';return '<a class="tile" href="./movies.html#'+encodeURIComponent(m.id)+'" style="display:flex;flex-direction:column;text-decoration:none;aspect-ratio:auto;min-height:170px"><div style="height:145px;width:100%;overflow:hidden">'+poster+'</div><strong style="font-size:12px;padding:7px">'+esc(m.title)+'</strong></a>';}).join('')||'<div class="notice">No saved videos are currently available.</div>';}}
  $('#profile-friends').innerHTML=friends.length?friends.map(personHtml).join(''):'<div class="notice">People who have accepted each other’s friend requests will appear here.</div>';
  $('#profile-content').dataset.own=String(own);
- if(own){await loadFollowRequests();}
+ if(own){await loadFollowRequests();await loadWelcomeGifts();}
  const followBtn=$('#follow-toggle');if(followBtn){const [{data:rel},{data:pending}]=await Promise.all([supabase.from('follows').select('followed_id').eq('follower_id',viewer.id).eq('followed_id',id).maybeSingle(),supabase.from('follow_requests').select('status').eq('requester_id',viewer.id).eq('target_id',id).eq('status','pending').maybeSingle()]);const [{data:reverse},{data:friendRequest}]=await Promise.all([supabase.from('follows').select('follower_id').eq('follower_id',id).eq('followed_id',viewer.id).maybeSingle(),supabase.from('follow_requests').select('status').eq('requester_id',id).eq('target_id',viewer.id).eq('status','pending').maybeSingle()]);const isFriend=!!rel&&!!reverse;followBtn.textContent=isFriend?'✓ Friends':pending?'Request sent':friendRequest?'Respond to request':'＋ Add Friend';if(isFriend||pending)followBtn.disabled=true;followBtn.addEventListener('click',async()=>{followBtn.disabled=true;if(rel){const {error}=await supabase.from('follows').delete().eq('follower_id',viewer.id).eq('followed_id',id);if(error)toast(error.message);else{toast('Friend connection removed.');location.reload();}}else{const {data,error}=await supabase.rpc('request_follow',{p_target_id:id});if(error)toast(error.message);else{toast(data==='request_sent'?'Friend request sent. They must accept before you become friends.':data==='request_pending'?'Your friend request is waiting for approval.':data==='already_friends'?'You are already friends.':'Friend request sent.');location.reload();}}followBtn.disabled=false})}
 }
 async function loadFollowRequests(){
@@ -100,6 +128,7 @@ async function loadFollowRequests(){
  host.innerHTML=requests.map(r=>{const p=byId.get(r.requester_id);if(!p)return '';return '<div class="request-row"><div class="mini">'+esc((p.display_name||'A').slice(0,1).toUpperCase())+'</div><div class="detail"><strong>'+esc(p.display_name||'Adventure member')+'</strong><div class="muted">'+(p.username?'@'+esc(p.username):'')+' · wants to follow you</div></div><div class="request-actions"><button class="approve" data-approve="'+esc(p.id)+'">Approve</button><button class="reject" data-reject="'+esc(p.id)+'">Reject</button></div></div>';}).join('');
 }
 $('#follow-requests-list').addEventListener('click',async e=>{const b=e.target.closest('[data-approve],[data-reject]');if(!b)return;b.disabled=true;const approve=b.hasAttribute('data-approve'),requester=approve?b.dataset.approve:b.dataset.reject;const {data,error}=await supabase.rpc('respond_follow_request',{p_requester_id:requester,p_approve:approve});if(error){toast(error.message);b.disabled=false;return;}toast(approve?'Friend request accepted. You are now friends.':'Friend request declined.');await loadFollowRequests();});
+$('#welcome-gifts-list').addEventListener('click',async e=>{const b=e.target.closest('[data-claim-gift]');if(!b)return;b.disabled=true;const {error}=await supabase.rpc('redeem_welcome_gift',{p_gift_id:b.dataset.claimGift});if(error){toast(error.message);b.disabled=false;return;}toast('Your Adventure welcome gift has been claimed.');await loadWelcomeGifts();});
 $('#list-content').addEventListener('click',async e=>{const b=e.target.closest('[data-unfollow],[data-remove-follower]');if(!b)return;b.disabled=true;let result;if(b.hasAttribute('data-unfollow'))result=await supabase.from('follows').delete().eq('follower_id',viewer.id).eq('followed_id',b.dataset.unfollow);else result=await supabase.rpc('remove_follower',{p_follower_id:b.dataset.removeFollower});if(result.error){toast(result.error.message);b.disabled=false;return;}toast(b.hasAttribute('data-unfollow')?'Unfollowed member.':'Follower removed.');location.reload();});
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.tab)));
 document.querySelectorAll('[data-open-list]').forEach(b=>b.addEventListener('click',()=>openList(b.dataset.openList)));
