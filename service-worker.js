@@ -7,6 +7,7 @@ const APP_SHELL = [
   "./adventure-tv.js",
   "./",
   "./index.html",
+  "./install.html",
   "./admin.html",
   "./admin-manifest.webmanifest",
   "./assets/adventure-admin-icon.svg",
