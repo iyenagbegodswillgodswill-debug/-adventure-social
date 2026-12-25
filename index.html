@@ -1015,7 +1015,7 @@ document.querySelector("#search").addEventListener("input",render);
 document.querySelectorAll("nav button:disabled").forEach(b=>b.addEventListener("click",()=>showToast(b.textContent+" is planned for a later Adventure update.")));
 
 let installPrompt=null;window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;});
-document.querySelector("#install-app").addEventListener("click",async()=>{if(installPrompt){installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;}else{showToast("On iPhone: open in Safari, tap Share, then Add to Home Screen. On Android: open the browser menu and choose Install app or Add to Home screen.");}});
+document.querySelector("#install-app").addEventListener("click",()=>{window.location.href="./install.html";});
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js").catch(()=>{}));}
 render();loadDirectory().catch(()=>{if(!currentUser){liveMode=false;profiles=sampleProfiles;}else{liveMode=true;profiles=[];}render();});
 loadAnnouncements();
