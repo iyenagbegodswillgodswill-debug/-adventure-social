@@ -104,6 +104,17 @@
     <div class="panel-head"><div><h2>Visitor activity</h2><p id="ga4-updated">Daily visitors, acquisition sources and visitor locations.</p></div></div>
     <div id="ga4-visitor-content" class="empty">Waiting for Google Analytics connection…</div>
    </div>
+   <div class="panel">
+    <div class="panel-head"><div><h2>Google Search Console · Search performance</h2><p>Clicks, impressions, average position, search queries and indexed pages.</p></div><button class="refresh" id="gsc-refresh">↻ Refresh Search Console</button></div>
+    <div class="notice" id="gsc-health">Connecting to Google Search Console…</div>
+    <div class="metrics">
+     <div class="metric"><small>Search clicks · 28 days</small><strong id="gsc-clicks">—</strong><span class="note">Organic clicks</span></div>
+     <div class="metric"><small>Search impressions · 28 days</small><strong id="gsc-impressions">—</strong><span class="note">Times Adventure appeared</span></div>
+     <div class="metric"><small>Click-through rate</small><strong id="gsc-ctr">—</strong><span class="note">Clicks ÷ impressions</span></div>
+     <div class="metric"><small>Average position</small><strong id="gsc-position">—</strong><span class="note">Lower is better</span></div>
+    </div>
+    <div id="gsc-content" class="empty">Waiting for Search Console connection…</div>
+   </div>
    <div class="panel"><h2>Governance and security checks</h2><div id="analytics-checks" class="empty">Loading checks…</div></div></section>
    <section id="view-activity" class="hidden"><div class="welcome"><div><div class="eyebrow">Accountability</div><h1>Audit activity</h1><p>Review the recorded administrative changes.</p></div><button class="refresh" id="activity-refresh">↻ Refresh</button></div><div class="panel"><div id="activity-list" class="empty">Loading activity…</div></div></section>
    <div class="smallprint">Adventure Admin · Privileged actions are enforced by the database, not by this page's visibility.</div>
@@ -201,7 +212,7 @@ async function checkAccess(user){
  $('#admin-email').textContent=user.email||'Owner';
  const {data,error}=await supabase.rpc('admin_overview');
  if(error||!data){$('#denied-message').textContent='This account is not currently approved as an Adventure administrator. No private information was opened.';showScreen('denied');return;}
- showScreen('app');await loadData();await loadPolicyCatalogue();await loadReportCases();await loadAppeals();await loadAnnouncements();await loadAnalytics();await loadVisitorAnalytics();await loadGrowthQueue();await loadMovieReviewQueue();await loadStudioReviewQueue();await loadSupportTickets();
+ showScreen('app');await loadData();await loadPolicyCatalogue();await loadReportCases();await loadAppeals();await loadAnnouncements();await loadAnalytics();await loadVisitorAnalytics();await loadSearchConsole();await loadGrowthQueue();await loadMovieReviewQueue();await loadStudioReviewQueue();await loadSupportTickets();
 }
 $('#login-form').addEventListener('submit',async e=>{e.preventDefault();const btn=$('#login-button');btn.disabled=true;btn.textContent='Checking access…';$('#login-message').classList.add('hidden');
  const {data,error}=await supabase.auth.signInWithPassword({email:$('#email').value.trim(),password:$('#password').value});
@@ -223,7 +234,7 @@ async function refreshAllAdminData(){
  if(label)label.textContent='Updating dashboard…';
  const tasks=[
   ['overview',loadData],['policies',loadPolicyCatalogue],['appeals',loadAppeals],
-  ['announcements',loadAnnouncements],['analytics',loadAnalytics],['visitors',loadVisitorAnalytics],
+  ['announcements',loadAnnouncements],['analytics',loadAnalytics],['visitors',loadVisitorAnalytics],['Search Console',loadSearchConsole],
   ['review queues',loadGrowthQueue],['movies',loadMovieReviewQueue],
   ['music studio',loadStudioReviewQueue],['support',loadSupportTickets]
  ];
@@ -379,6 +390,24 @@ async function loadAnalytics(){
  const safe=d.owner_count===1&&Number(d.public_tables_without_rls)===0;
  message($('#analytics-health'),safe?'Database governance checks passed: one owner and RLS enabled on all public tables. This is not a substitute for live account testing.':'A database governance check needs owner attention. Review the checks below.',!safe);
 }
+async function loadSearchConsole(){
+ const health=$('#gsc-health'),host=$('#gsc-content');
+ health.textContent='Loading Search Console reports…';health.classList.remove('error');
+ const {data,error}=await supabase.functions.invoke('adventure-search-console',{body:{}});
+ if(error){message(health,'Search Console unavailable: '+(error.message||'Could not contact the analytics service.'),true);return;}
+ if(!data?.configured){
+  message(health,'Google Search Console needs a secure server connection.',true);
+  host.innerHTML='<div class="notice">To connect Search Console, add <code>GSC_SITE_URL</code> and <code>GOOGLE_SERVICE_ACCOUNT_JSON</code> as secrets for the <code>adventure-search-console</code> Edge Function. Use the existing Adventure service account JSON; grant its email access to the Search Console property and enable the Search Console API in Google Cloud. Never paste the private key into this page or GitHub.<br><br>Site property: <code>https://iyenagbegodswillgodswill-debug.github.io/-adventure-social/</code></div>';
+  return;
+ }
+ if(data.error){message(health,'Search Console could not return data: '+data.error,true);return;}
+ const fmt=v=>Number(v||0).toLocaleString(),pct=v=>(Number(v||0)*100).toFixed(2)+'%',safe=v=>escapeHtml(v||'—');
+ $('#gsc-clicks').textContent=fmt(data.summary?.clicks);$('#gsc-impressions').textContent=fmt(data.summary?.impressions);
+ $('#gsc-ctr').textContent=pct(data.summary?.ctr);$('#gsc-position').textContent=Number(data.summary?.position||0).toFixed(1);
+ const table=(title,rows,cols)=>'<div style="margin-top:14px"><h3>'+title+'</h3><div class="table-wrap"><table><thead><tr>'+cols.map(c=>'<th>'+c[0]+'</th>').join('')+'</tr></thead><tbody>'+(rows?.length?rows.map(row=>'<tr>'+cols.map(c=>'<td>'+safe(c[1](row))+'</td>').join('')+'</tr>').join(''):'<tr><td colspan="'+cols.length+'">No Search Console rows yet.</td></tr>')+'</tbody></table></div></div>';
+ host.innerHTML=table('Top search queries',data.queries,[['Search query',r=>r.query],['Clicks',r=>fmt(r.clicks)],['Impressions',r=>fmt(r.impressions)],['Avg. position',r=>Number(r.position||0).toFixed(1)]])+table('Top countries',data.countries,[['Country',r=>r.country],['Clicks',r=>fmt(r.clicks)],['Impressions',r=>fmt(r.impressions)]])+table('Top pages',data.pages,[['Page',r=>r.page],['Clicks',r=>fmt(r.clicks)],['Impressions',r=>fmt(r.impressions)]]);
+ message(health,'Search Console connected · data through '+escapeHtml(data.range?.endDate||'the latest available date')+'. Last updated '+new Date(data.fetchedAt).toLocaleString(),false);
+}
 async function loadVisitorAnalytics(){
  const health=$('#ga4-health'),content=$('#ga4-visitor-content');
  health.textContent='Loading visitor reports…';health.classList.remove('error');
@@ -410,6 +439,7 @@ async function loadVisitorAnalytics(){
  message(health,'Google Analytics connected. Visitor figures are aggregate reports and may be delayed by Google Analytics processing.',false);
 }
 $('#ga4-refresh').addEventListener('click',loadVisitorAnalytics);
+$('#gsc-refresh').addEventListener('click',loadSearchConsole);
 $('#analytics-refresh').addEventListener('click',refreshAllAdminData);
 
 let reportCases=[];
