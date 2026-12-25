@@ -104,6 +104,17 @@
     <div class="panel-head"><div><h2>Visitor activity</h2><p id="ga4-updated">Daily visitors, acquisition sources and visitor locations.</p></div></div>
     <div id="ga4-visitor-content" class="empty">Waiting for Google Analytics connection…</div>
    </div>
+   <div class="panel">
+    <div class="panel-head"><div><h2>Google Search Console · Search performance</h2><p>Clicks, impressions, average position, search queries and indexed pages.</p></div><button class="refresh" id="gsc-refresh">↻ Refresh Search Console</button></div>
+    <div class="notice" id="gsc-health">Connecting to Google Search Console…</div>
+    <div class="metrics">
+     <div class="metric"><small>Search clicks · 28 days</small><strong id="gsc-clicks">—</strong><span class="note">Organic clicks</span></div>
+     <div class="metric"><small>Search impressions · 28 days</small><strong id="gsc-impressions">—</strong><span class="note">Times Adventure appeared</span></div>
+     <div class="metric"><small>Click-through rate</small><strong id="gsc-ctr">—</strong><span class="note">Clicks ÷ impressions</span></div>
+     <div class="metric"><small>Average position</small><strong id="gsc-position">—</strong><span class="note">Lower is better</span></div>
+    </div>
+    <div id="gsc-content" class="empty">Waiting for Search Console connection…</div>
+   </div>
    <div class="panel"><h2>Governance and security checks</h2><div id="analytics-checks" class="empty">Loading checks…</div></div></section>
    <section id="view-activity" class="hidden"><div class="welcome"><div><div class="eyebrow">Accountability</div><h1>Audit activity</h1><p>Review the recorded administrative changes.</p></div><button class="refresh" id="activity-refresh">↻ Refresh</button></div><div class="panel"><div id="activity-list" class="empty">Loading activity…</div></div></section>
    <div class="smallprint">Adventure Admin · Privileged actions are enforced by the database, not by this page's visibility.</div>
@@ -120,13 +131,22 @@ const $=s=>document.querySelector(s);
 const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const dateText=value=>value?new Date(value).toLocaleString():'—';
 let reports=[],members=[],activity=[];
+let memberBadges=new Map(),welcomeGifts=[];
 function message(el,text,error){el.textContent=text;el.classList.remove('hidden');el.classList.toggle('error',!!error)}
 function showScreen(name){$('#login-screen').classList.toggle('hidden',name!=='login');$('#denied-screen').classList.toggle('hidden',name!=='denied');$('#admin-app').classList.toggle('hidden',name!=='app')}
 function showView(name){document.querySelectorAll('[id^="view-"]').forEach(el=>el.classList.add('hidden'));$('#view-'+name).classList.remove('hidden');document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===name))}
 function memberLabel(id){const m=members.find(x=>x.id===id);return m?escapeHtml(m.display_name)+(m.username?' (@'+escapeHtml(m.username)+')':''):'Member account';}
 function statusPill(status){return '<span class="status '+escapeHtml(status)+'">'+escapeHtml(status)+'</span>'}
 function reportRows(items,compact){if(!items.length)return '<div class="empty">No reports have been submitted yet.</div>';return '<div class="table-wrap"><table><thead><tr><th>Received</th><th>Reason & details</th><th>Reported member</th><th>Status</th>'+(compact?'':'<th>Update</th>')+'</tr></thead><tbody>'+items.map(r=>'<tr><td>'+escapeHtml(dateText(r.created_at))+'</td><td><strong>'+escapeHtml(r.reason)+'</strong><div class="report-detail muted">'+escapeHtml(r.details||'No additional details supplied.')+'</div>'+(r.reported_content?'<div class="report-detail muted">'+(r.reported_post_id?'Reported post snapshot: ':r.reported_comment_id?'Reported comment snapshot: ':'Reported content snapshot: ')+escapeHtml(r.reported_content)+'</div>':'')+((r.reported_post_id||r.reported_comment_id)?'<div class="report-detail"><input data-moderation-reason="'+escapeHtml(r.id)+'" maxlength="1000" placeholder="Reason for content action (min 5 characters)"><button class="save" data-moderate-report="'+escapeHtml(r.id)+'" data-action="hide">Hide content</button><button class="save" data-moderate-report="'+escapeHtml(r.id)+'" data-action="restore">Restore content</button></div>':'')+'</td><td>'+memberLabel(r.reported_user_id)+'</td><td>'+statusPill(r.status)+'</td>'+(compact?'':'<td><div class="row-actions"><select aria-label="New status for report '+escapeHtml(r.id)+'" data-status="'+escapeHtml(r.id)+'"><option value="new" '+(r.status==='new'?'selected':'')+'>New</option><option value="reviewing" '+(r.status==='reviewing'?'selected':'')+'>Reviewing</option><option value="resolved" '+(r.status==='resolved'?'selected':'')+'>Resolved</option><option value="dismissed" '+(r.status==='dismissed'?'selected':'')+'>Dismissed</option></select><button class="save" data-save="'+escapeHtml(r.id)+'">Save</button></div></td>')+'</tr>').join('')+'</tbody></table></div>'}
-function memberRows(items){if(!items.length)return '<div class="empty">No member profiles found.</div>';return '<div class="table-wrap"><table><thead><tr><th>Member</th><th>Country</th><th>Discovery</th><th>Account</th><th>Joined</th><th>Owner controls</th></tr></thead><tbody>'+items.map(m=>'<tr><td><strong>'+escapeHtml(m.display_name)+'</strong><div class="muted">@'+escapeHtml(m.username||'not-set')+'</div></td><td>'+escapeHtml(m.country||'—')+'</td><td>'+statusPill(m.is_discoverable?'discoverable':'private')+'</td><td>'+statusPill(m.account_status||'active')+(m.restriction_reason?'<div class="muted">'+escapeHtml(m.restriction_reason)+'</div>':'')+(m.restriction_expires_at?'<div class="muted">Until '+escapeHtml(dateText(m.restriction_expires_at))+'</div>':'')+'</td><td>'+escapeHtml(dateText(m.created_at))+'</td><td><div class="row-actions"><select aria-label="Account status" data-member-status="'+escapeHtml(m.id)+'"><option value="active" '+(m.account_status==='active'?'selected':'')+'>Active</option><option value="restricted" '+(m.account_status==='restricted'?'selected':'')+'>Restricted</option><option value="suspended" '+(m.account_status==='suspended'?'selected':'')+'>Suspended</option></select><input aria-label="Reason for status change" data-member-reason="'+escapeHtml(m.id)+'" placeholder="Reason (required)" style="width:145px;padding:7px;border:1px solid var(--line);border-radius:8px"><input aria-label="Optional expiry" data-member-expiry="'+escapeHtml(m.id)+'" type="datetime-local" style="width:165px;padding:7px;border:1px solid var(--line);border-radius:8px"><button class="save" data-member-save="'+escapeHtml(m.id)+'">Apply</button></div></td></tr>').join('')+'</tbody></table></div>'}
+function memberRows(items){
+ if(!items.length)return '<div class="empty">No member profiles found.</div>';
+ return '<div class="table-wrap"><table><thead><tr><th>Member</th><th>Country</th><th>Discovery</th><th>Account</th><th>Joined</th><th>Verification & welcome gift</th><th>Account controls</th></tr></thead><tbody>'+items.map(m=>{
+  const badge=memberBadges.get(m.id)||'none';
+  const gifts=welcomeGifts.filter(g=>g.user_id===m.id);
+  const giftHtml=gifts.length?gifts.map(g=>'<div style="margin:5px 0;padding:7px;background:#fbf7ed;border-radius:8px"><strong>'+escapeHtml(g.title)+'</strong><div class="muted">'+escapeHtml(g.message||'')+' · '+escapeHtml(g.status)+'</div>'+(g.status==='active'?'<button class="save" data-gift-revoke="'+escapeHtml(g.id)+'" style="margin-top:4px">Revoke gift</button>':'')+'</div>').join(''):'<div class="muted">No welcome gift issued.</div>';
+  return '<tr><td><strong>'+escapeHtml(m.display_name)+'</strong><div class="muted">@'+escapeHtml(m.username||'not-set')+'</div><a href="./profile.html?id='+encodeURIComponent(m.id)+'" target="_blank" rel="noopener">View profile</a></td><td>'+escapeHtml(m.country||'—')+'</td><td>'+statusPill(m.is_discoverable?'discoverable':'private')+'</td><td>'+statusPill(m.account_status||'active')+(m.restriction_reason?'<div class="muted">'+escapeHtml(m.restriction_reason)+'</div>':'')+(m.restriction_expires_at?'<div class="muted">Until '+escapeHtml(dateText(m.restriction_expires_at))+'</div>':'')+'</td><td>'+escapeHtml(dateText(m.created_at))+'</td><td><div style="min-width:245px"><div class="row-actions"><select aria-label="Verification badge" data-member-badge="'+escapeHtml(m.id)+'"><option value="none" '+(badge==='none'?'selected':'')+'>No badge</option><option value="verified" '+(badge==='verified'?'selected':'')+'>Adventure Verified</option><option value="founder" '+(badge==='founder'?'selected':'')+'>Adventure Founder</option></select><button class="save" data-badge-save="'+escapeHtml(m.id)+'">Save badge</button></div><div style="margin-top:9px"><input data-gift-title="'+escapeHtml(m.id)+'" maxlength="120" placeholder="Welcome gift title" style="width:100%;padding:7px;border:1px solid var(--line);border-radius:8px;margin-bottom:5px"><input data-gift-message="'+escapeHtml(m.id)+'" maxlength="500" placeholder="Short welcome message" style="width:100%;padding:7px;border:1px solid var(--line);border-radius:8px"><button class="save" data-gift-issue="'+escapeHtml(m.id)+'" style="margin-top:5px">Send welcome gift</button></div>'+giftHtml+'</div></td><td><div class="row-actions"><select aria-label="Account status" data-member-status="'+escapeHtml(m.id)+'"><option value="active" '+(m.account_status==='active'?'selected':'')+'>Active</option><option value="restricted" '+(m.account_status==='restricted'?'selected':'')+'>Restricted</option><option value="suspended" '+(m.account_status==='suspended'?'selected':'')+'>Suspended</option></select><input aria-label="Reason for status change" data-member-reason="'+escapeHtml(m.id)+'" placeholder="Reason (required)" style="width:145px;padding:7px;border:1px solid var(--line);border-radius:8px"><input aria-label="Optional expiry" data-member-expiry="'+escapeHtml(m.id)+'" type="datetime-local" style="width:165px;padding:7px;border:1px solid var(--line);border-radius:8px"><button class="save" data-member-save="'+escapeHtml(m.id)+'">Apply</button></div></td></tr>';
+ }).join('')+'</tbody></table></div>';
+}
 function activityRows(items){if(!items.length)return '<div class="empty">No administrative changes recorded yet.</div>';return '<div class="table-wrap"><table><thead><tr><th>When</th><th>Action</th><th>Target</th><th>Details</th></tr></thead><tbody>'+items.map(a=>'<tr><td>'+escapeHtml(dateText(a.created_at))+'</td><td>'+escapeHtml(a.action)+'</td><td>'+escapeHtml(a.target_type)+' '+escapeHtml(a.target_id||'')+'</td><td>'+escapeHtml(JSON.stringify(a.details||{}))+'</td></tr>').join('')+'</tbody></table></div>'}
 async function loadGrowthQueue(){
  const configs=[
@@ -164,6 +184,14 @@ async function loadData(){
  const open=Number(stats.reports_new||0)+Number(stats.reports_reviewing||0);
  $('#m-open').textContent=open.toLocaleString();$('#m-report-total').textContent='All reports: '+Number(stats.reports_total||0).toLocaleString();
  reports=reportsResult.data||[];members=membersResult.data||[];activity=activityResult.data||[];
+ const [badgeResult,giftResult]=await Promise.all([
+  supabase.from('profile_verifications').select('user_id,badge_type'),
+  supabase.from('member_welcome_gifts').select('id,user_id,title,message,status,created_at').order('created_at',{ascending:false}).limit(500)
+ ]);
+ if(badgeResult.error)message($('#load-message'),'Verification badges could not be loaded: '+badgeResult.error.message,true);
+ memberBadges=new Map((badgeResult.data||[]).map(x=>[x.user_id,x.badge_type]));
+ welcomeGifts=giftResult.data||[];
+ if(giftResult.error)message($('#load-message'),'Welcome gifts could not be loaded: '+giftResult.error.message,true);
  reports=reports.map(r=>({...r,reported_content:r.reported_content_snapshot||null}));
  $('#overview-reports').innerHTML=reportRows(reports.filter(r=>r.status==='new'||r.status==='reviewing').slice(0,5),true);
  $('#reports-list').innerHTML=reportRows(reports,false);
@@ -184,7 +212,7 @@ async function checkAccess(user){
  $('#admin-email').textContent=user.email||'Owner';
  const {data,error}=await supabase.rpc('admin_overview');
  if(error||!data){$('#denied-message').textContent='This account is not currently approved as an Adventure administrator. No private information was opened.';showScreen('denied');return;}
- showScreen('app');await loadData();await loadPolicyCatalogue();await loadReportCases();await loadAppeals();await loadAnnouncements();await loadAnalytics();await loadVisitorAnalytics();await loadGrowthQueue();await loadMovieReviewQueue();await loadStudioReviewQueue();await loadSupportTickets();
+ showScreen('app');await loadData();await loadPolicyCatalogue();await loadReportCases();await loadAppeals();await loadAnnouncements();await loadAnalytics();await loadVisitorAnalytics();await loadSearchConsole();await loadGrowthQueue();await loadMovieReviewQueue();await loadStudioReviewQueue();await loadSupportTickets();
 }
 $('#login-form').addEventListener('submit',async e=>{e.preventDefault();const btn=$('#login-button');btn.disabled=true;btn.textContent='Checking access…';$('#login-message').classList.add('hidden');
  const {data,error}=await supabase.auth.signInWithPassword({email:$('#email').value.trim(),password:$('#password').value});
@@ -206,7 +234,7 @@ async function refreshAllAdminData(){
  if(label)label.textContent='Updating dashboard…';
  const tasks=[
   ['overview',loadData],['policies',loadPolicyCatalogue],['appeals',loadAppeals],
-  ['announcements',loadAnnouncements],['analytics',loadAnalytics],['visitors',loadVisitorAnalytics],
+  ['announcements',loadAnnouncements],['analytics',loadAnalytics],['visitors',loadVisitorAnalytics],['Search Console',loadSearchConsole],
   ['review queues',loadGrowthQueue],['movies',loadMovieReviewQueue],
   ['music studio',loadStudioReviewQueue],['support',loadSupportTickets]
  ];
@@ -311,8 +339,35 @@ $('#ai-briefing').addEventListener('click',()=>runAiOperation('daily_briefing'))
 $('#ai-triage').addEventListener('click',()=>runAiOperation('report_triage'));
 $('#ai-refresh').addEventListener('click',()=>{message($('#ai-status'),'Secure AI endpoint is deployed. Provider readiness is checked when you request an analysis.',false);$('#ai-mode').textContent='Awaiting key';loadAiHistory();});$('#ai-history-refresh').addEventListener('click',loadAiHistory);
 
-$('#members-list').addEventListener('click',async e=>{const id=e.target.dataset.memberSave;if(!id)return;const status=document.querySelector('[data-member-status="'+CSS.escape(id)+'"]').value;const reason=document.querySelector('[data-member-reason="'+CSS.escape(id)+'"]').value.trim();const expiryValue=document.querySelector('[data-member-expiry="'+CSS.escape(id)+'"]').value;const expiresAt=expiryValue?new Date(expiryValue).toISOString():null;if(status!=='active'&&reason.length<3){alert('Please enter a clear reason (at least 3 characters).');return;}if(!confirm('Apply '+status+' status to this member? This action will be recorded in the owner audit log.'))return;e.target.disabled=true;e.target.textContent='Saving…';const {error}=await supabase.rpc('admin_set_member_status',{p_user_id:id,p_status:status,p_reason:reason||null,p_expires_at:expiresAt});if(error){alert('Could not update member: '+error.message);}else{await loadData();}e.target.disabled=false;e.target.textContent='Apply';});
-
+$('#members-list').addEventListener('click',async e=>{
+ const badgeButton=e.target.closest('[data-badge-save]');
+ if(badgeButton){
+  const id=badgeButton.dataset.badgeSave, badge=document.querySelector('[data-member-badge="'+CSS.escape(id)+'"]').value;
+  if(!confirm((badge==='none'?'Remove the verification badge from':'Set '+(badge==='founder'?'Adventure Founder':'Adventure Verified')+' badge for')+' this member?'))return;
+  badgeButton.disabled=true;const {error}=await supabase.rpc('admin_set_profile_verification',{p_user_id:id,p_badge_type:badge==='none'?null:badge});
+  if(error)alert('Badge update failed: '+error.message);else await loadData();badgeButton.disabled=false;return;
+ }
+ const giftButton=e.target.closest('[data-gift-issue]');
+ if(giftButton){
+  const id=giftButton.dataset.giftIssue,title=document.querySelector('[data-gift-title="'+CSS.escape(id)+'"]').value.trim(),giftMessage=document.querySelector('[data-gift-message="'+CSS.escape(id)+'"]').value.trim();
+  if(!title){alert('Enter a welcome gift title first.');return;}
+  if(!confirm('Send this welcome gift to the selected Adventure member?'))return;
+  giftButton.disabled=true;const {error}=await supabase.rpc('admin_issue_welcome_gift',{p_user_id:id,p_title:title,p_message:giftMessage});
+  if(error)alert('Welcome gift could not be issued: '+error.message);else await loadData();giftButton.disabled=false;return;
+ }
+ const revokeButton=e.target.closest('[data-gift-revoke]');
+ if(revokeButton){
+  if(!confirm('Revoke this active welcome gift?'))return;
+  revokeButton.disabled=true;const {error}=await supabase.rpc('admin_revoke_welcome_gift',{p_gift_id:revokeButton.dataset.giftRevoke});
+  if(error)alert('Gift could not be revoked: '+error.message);else await loadData();revokeButton.disabled=false;return;
+ }
+ const statusButton=e.target.closest('[data-member-save]');if(!statusButton)return;
+ const id=statusButton.dataset.memberSave,status=document.querySelector('[data-member-status="'+CSS.escape(id)+'"]').value,reason=document.querySelector('[data-member-reason="'+CSS.escape(id)+'"]').value.trim(),expiryValue=document.querySelector('[data-member-expiry="'+CSS.escape(id)+'"]').value,expiresAt=expiryValue?new Date(expiryValue).toISOString():null;
+ if(status!=='active'&&reason.length<3){alert('Please enter a clear reason (at least 3 characters).');return;}
+ if(!confirm('Apply '+status+' status to this member? This action will be recorded in the owner audit log.'))return;
+ statusButton.disabled=true;statusButton.textContent='Saving…';const {error}=await supabase.rpc('admin_set_member_status',{p_user_id:id,p_status:status,p_reason:reason||null,p_expires_at:expiresAt});
+ if(error)alert('Could not update member: '+error.message);else await loadData();statusButton.disabled=false;statusButton.textContent='Apply';
+});
 
 
 async function loadAnalytics(){
@@ -334,6 +389,24 @@ async function loadAnalytics(){
  $('#analytics-checks').innerHTML='<div class="table-wrap"><table><tbody>'+checks.map(x=>'<tr><td>'+escapeHtml(x[0])+'</td><td><strong>'+escapeHtml(x[1])+'</strong></td></tr>').join('')+'</tbody></table></div>';
  const safe=d.owner_count===1&&Number(d.public_tables_without_rls)===0;
  message($('#analytics-health'),safe?'Database governance checks passed: one owner and RLS enabled on all public tables. This is not a substitute for live account testing.':'A database governance check needs owner attention. Review the checks below.',!safe);
+}
+async function loadSearchConsole(){
+ const health=$('#gsc-health'),host=$('#gsc-content');
+ health.textContent='Loading Search Console reports…';health.classList.remove('error');
+ const {data,error}=await supabase.functions.invoke('adventure-search-console',{body:{}});
+ if(error){message(health,'Search Console unavailable: '+(error.message||'Could not contact the analytics service.'),true);return;}
+ if(!data?.configured){
+  message(health,'Google Search Console needs a secure server connection.',true);
+  host.innerHTML='<div class="notice">To connect Search Console, add <code>GSC_SITE_URL</code> and <code>GOOGLE_SERVICE_ACCOUNT_JSON</code> as secrets for the <code>adventure-search-console</code> Edge Function. Use the existing Adventure service account JSON; grant its email access to the Search Console property and enable the Search Console API in Google Cloud. Never paste the private key into this page or GitHub.<br><br>Site property: <code>https://iyenagbegodswillgodswill-debug.github.io/-adventure-social/</code></div>';
+  return;
+ }
+ if(data.error){message(health,'Search Console could not return data: '+data.error,true);return;}
+ const fmt=v=>Number(v||0).toLocaleString(),pct=v=>(Number(v||0)*100).toFixed(2)+'%',safe=v=>escapeHtml(v||'—');
+ $('#gsc-clicks').textContent=fmt(data.summary?.clicks);$('#gsc-impressions').textContent=fmt(data.summary?.impressions);
+ $('#gsc-ctr').textContent=pct(data.summary?.ctr);$('#gsc-position').textContent=Number(data.summary?.position||0).toFixed(1);
+ const table=(title,rows,cols)=>'<div style="margin-top:14px"><h3>'+title+'</h3><div class="table-wrap"><table><thead><tr>'+cols.map(c=>'<th>'+c[0]+'</th>').join('')+'</tr></thead><tbody>'+(rows?.length?rows.map(row=>'<tr>'+cols.map(c=>'<td>'+safe(c[1](row))+'</td>').join('')+'</tr>').join(''):'<tr><td colspan="'+cols.length+'">No Search Console rows yet.</td></tr>')+'</tbody></table></div></div>';
+ host.innerHTML=table('Top search queries',data.queries,[['Search query',r=>r.query],['Clicks',r=>fmt(r.clicks)],['Impressions',r=>fmt(r.impressions)],['Avg. position',r=>Number(r.position||0).toFixed(1)]])+table('Top countries',data.countries,[['Country',r=>r.country],['Clicks',r=>fmt(r.clicks)],['Impressions',r=>fmt(r.impressions)]])+table('Top pages',data.pages,[['Page',r=>r.page],['Clicks',r=>fmt(r.clicks)],['Impressions',r=>fmt(r.impressions)]]);
+ message(health,'Search Console connected · data through '+escapeHtml(data.range?.endDate||'the latest available date')+'. Last updated '+new Date(data.fetchedAt).toLocaleString(),false);
 }
 async function loadVisitorAnalytics(){
  const health=$('#ga4-health'),content=$('#ga4-visitor-content');
@@ -366,6 +439,7 @@ async function loadVisitorAnalytics(){
  message(health,'Google Analytics connected. Visitor figures are aggregate reports and may be delayed by Google Analytics processing.',false);
 }
 $('#ga4-refresh').addEventListener('click',loadVisitorAnalytics);
+$('#gsc-refresh').addEventListener('click',loadSearchConsole);
 $('#analytics-refresh').addEventListener('click',refreshAllAdminData);
 
 let reportCases=[];
