@@ -120,13 +120,22 @@ const $=s=>document.querySelector(s);
 const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const dateText=value=>value?new Date(value).toLocaleString():'—';
 let reports=[],members=[],activity=[];
+let memberBadges=new Map(),welcomeGifts=[];
 function message(el,text,error){el.textContent=text;el.classList.remove('hidden');el.classList.toggle('error',!!error)}
 function showScreen(name){$('#login-screen').classList.toggle('hidden',name!=='login');$('#denied-screen').classList.toggle('hidden',name!=='denied');$('#admin-app').classList.toggle('hidden',name!=='app')}
 function showView(name){document.querySelectorAll('[id^="view-"]').forEach(el=>el.classList.add('hidden'));$('#view-'+name).classList.remove('hidden');document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===name))}
 function memberLabel(id){const m=members.find(x=>x.id===id);return m?escapeHtml(m.display_name)+(m.username?' (@'+escapeHtml(m.username)+')':''):'Member account';}
 function statusPill(status){return '<span class="status '+escapeHtml(status)+'">'+escapeHtml(status)+'</span>'}
 function reportRows(items,compact){if(!items.length)return '<div class="empty">No reports have been submitted yet.</div>';return '<div class="table-wrap"><table><thead><tr><th>Received</th><th>Reason & details</th><th>Reported member</th><th>Status</th>'+(compact?'':'<th>Update</th>')+'</tr></thead><tbody>'+items.map(r=>'<tr><td>'+escapeHtml(dateText(r.created_at))+'</td><td><strong>'+escapeHtml(r.reason)+'</strong><div class="report-detail muted">'+escapeHtml(r.details||'No additional details supplied.')+'</div>'+(r.reported_content?'<div class="report-detail muted">'+(r.reported_post_id?'Reported post snapshot: ':r.reported_comment_id?'Reported comment snapshot: ':'Reported content snapshot: ')+escapeHtml(r.reported_content)+'</div>':'')+((r.reported_post_id||r.reported_comment_id)?'<div class="report-detail"><input data-moderation-reason="'+escapeHtml(r.id)+'" maxlength="1000" placeholder="Reason for content action (min 5 characters)"><button class="save" data-moderate-report="'+escapeHtml(r.id)+'" data-action="hide">Hide content</button><button class="save" data-moderate-report="'+escapeHtml(r.id)+'" data-action="restore">Restore content</button></div>':'')+'</td><td>'+memberLabel(r.reported_user_id)+'</td><td>'+statusPill(r.status)+'</td>'+(compact?'':'<td><div class="row-actions"><select aria-label="New status for report '+escapeHtml(r.id)+'" data-status="'+escapeHtml(r.id)+'"><option value="new" '+(r.status==='new'?'selected':'')+'>New</option><option value="reviewing" '+(r.status==='reviewing'?'selected':'')+'>Reviewing</option><option value="resolved" '+(r.status==='resolved'?'selected':'')+'>Resolved</option><option value="dismissed" '+(r.status==='dismissed'?'selected':'')+'>Dismissed</option></select><button class="save" data-save="'+escapeHtml(r.id)+'">Save</button></div></td>')+'</tr>').join('')+'</tbody></table></div>'}
-function memberRows(items){if(!items.length)return '<div class="empty">No member profiles found.</div>';return '<div class="table-wrap"><table><thead><tr><th>Member</th><th>Country</th><th>Discovery</th><th>Account</th><th>Joined</th><th>Owner controls</th></tr></thead><tbody>'+items.map(m=>'<tr><td><strong>'+escapeHtml(m.display_name)+'</strong><div class="muted">@'+escapeHtml(m.username||'not-set')+'</div></td><td>'+escapeHtml(m.country||'—')+'</td><td>'+statusPill(m.is_discoverable?'discoverable':'private')+'</td><td>'+statusPill(m.account_status||'active')+(m.restriction_reason?'<div class="muted">'+escapeHtml(m.restriction_reason)+'</div>':'')+(m.restriction_expires_at?'<div class="muted">Until '+escapeHtml(dateText(m.restriction_expires_at))+'</div>':'')+'</td><td>'+escapeHtml(dateText(m.created_at))+'</td><td><div class="row-actions"><select aria-label="Account status" data-member-status="'+escapeHtml(m.id)+'"><option value="active" '+(m.account_status==='active'?'selected':'')+'>Active</option><option value="restricted" '+(m.account_status==='restricted'?'selected':'')+'>Restricted</option><option value="suspended" '+(m.account_status==='suspended'?'selected':'')+'>Suspended</option></select><input aria-label="Reason for status change" data-member-reason="'+escapeHtml(m.id)+'" placeholder="Reason (required)" style="width:145px;padding:7px;border:1px solid var(--line);border-radius:8px"><input aria-label="Optional expiry" data-member-expiry="'+escapeHtml(m.id)+'" type="datetime-local" style="width:165px;padding:7px;border:1px solid var(--line);border-radius:8px"><button class="save" data-member-save="'+escapeHtml(m.id)+'">Apply</button></div></td></tr>').join('')+'</tbody></table></div>'}
+function memberRows(items){
+ if(!items.length)return '<div class="empty">No member profiles found.</div>';
+ return '<div class="table-wrap"><table><thead><tr><th>Member</th><th>Country</th><th>Discovery</th><th>Account</th><th>Joined</th><th>Verification & welcome gift</th><th>Account controls</th></tr></thead><tbody>'+items.map(m=>{
+  const badge=memberBadges.get(m.id)||'none';
+  const gifts=welcomeGifts.filter(g=>g.user_id===m.id);
+  const giftHtml=gifts.length?gifts.map(g=>'<div style="margin:5px 0;padding:7px;background:#fbf7ed;border-radius:8px"><strong>'+escapeHtml(g.title)+'</strong><div class="muted">'+escapeHtml(g.message||'')+' · '+escapeHtml(g.status)+'</div>'+(g.status==='active'?'<button class="save" data-gift-revoke="'+escapeHtml(g.id)+'" style="margin-top:4px">Revoke gift</button>':'')+'</div>').join(''):'<div class="muted">No welcome gift issued.</div>';
+  return '<tr><td><strong>'+escapeHtml(m.display_name)+'</strong><div class="muted">@'+escapeHtml(m.username||'not-set')+'</div><a href="./profile.html?id='+encodeURIComponent(m.id)+'" target="_blank" rel="noopener">View profile</a></td><td>'+escapeHtml(m.country||'—')+'</td><td>'+statusPill(m.is_discoverable?'discoverable':'private')+'</td><td>'+statusPill(m.account_status||'active')+(m.restriction_reason?'<div class="muted">'+escapeHtml(m.restriction_reason)+'</div>':'')+(m.restriction_expires_at?'<div class="muted">Until '+escapeHtml(dateText(m.restriction_expires_at))+'</div>':'')+'</td><td>'+escapeHtml(dateText(m.created_at))+'</td><td><div style="min-width:245px"><div class="row-actions"><select aria-label="Verification badge" data-member-badge="'+escapeHtml(m.id)+'"><option value="none" '+(badge==='none'?'selected':'')+'>No badge</option><option value="verified" '+(badge==='verified'?'selected':'')+'>Adventure Verified</option><option value="founder" '+(badge==='founder'?'selected':'')+'>Adventure Founder</option></select><button class="save" data-badge-save="'+escapeHtml(m.id)+'">Save badge</button></div><div style="margin-top:9px"><input data-gift-title="'+escapeHtml(m.id)+'" maxlength="120" placeholder="Welcome gift title" style="width:100%;padding:7px;border:1px solid var(--line);border-radius:8px;margin-bottom:5px"><input data-gift-message="'+escapeHtml(m.id)+'" maxlength="500" placeholder="Short welcome message" style="width:100%;padding:7px;border:1px solid var(--line);border-radius:8px"><button class="save" data-gift-issue="'+escapeHtml(m.id)+'" style="margin-top:5px">Send welcome gift</button></div>'+giftHtml+'</div></td><td><div class="row-actions"><select aria-label="Account status" data-member-status="'+escapeHtml(m.id)+'"><option value="active" '+(m.account_status==='active'?'selected':'')+'>Active</option><option value="restricted" '+(m.account_status==='restricted'?'selected':'')+'>Restricted</option><option value="suspended" '+(m.account_status==='suspended'?'selected':'')+'>Suspended</option></select><input aria-label="Reason for status change" data-member-reason="'+escapeHtml(m.id)+'" placeholder="Reason (required)" style="width:145px;padding:7px;border:1px solid var(--line);border-radius:8px"><input aria-label="Optional expiry" data-member-expiry="'+escapeHtml(m.id)+'" type="datetime-local" style="width:165px;padding:7px;border:1px solid var(--line);border-radius:8px"><button class="save" data-member-save="'+escapeHtml(m.id)+'">Apply</button></div></td></tr>';
+ }).join('')+'</tbody></table></div>';
+}
 function activityRows(items){if(!items.length)return '<div class="empty">No administrative changes recorded yet.</div>';return '<div class="table-wrap"><table><thead><tr><th>When</th><th>Action</th><th>Target</th><th>Details</th></tr></thead><tbody>'+items.map(a=>'<tr><td>'+escapeHtml(dateText(a.created_at))+'</td><td>'+escapeHtml(a.action)+'</td><td>'+escapeHtml(a.target_type)+' '+escapeHtml(a.target_id||'')+'</td><td>'+escapeHtml(JSON.stringify(a.details||{}))+'</td></tr>').join('')+'</tbody></table></div>'}
 async function loadGrowthQueue(){
  const configs=[
@@ -164,6 +173,14 @@ async function loadData(){
  const open=Number(stats.reports_new||0)+Number(stats.reports_reviewing||0);
  $('#m-open').textContent=open.toLocaleString();$('#m-report-total').textContent='All reports: '+Number(stats.reports_total||0).toLocaleString();
  reports=reportsResult.data||[];members=membersResult.data||[];activity=activityResult.data||[];
+ const [badgeResult,giftResult]=await Promise.all([
+  supabase.from('profile_verifications').select('user_id,badge_type'),
+  supabase.from('member_welcome_gifts').select('id,user_id,title,message,status,created_at').order('created_at',{ascending:false}).limit(500)
+ ]);
+ if(badgeResult.error)message($('#load-message'),'Verification badges could not be loaded: '+badgeResult.error.message,true);
+ memberBadges=new Map((badgeResult.data||[]).map(x=>[x.user_id,x.badge_type]));
+ welcomeGifts=giftResult.data||[];
+ if(giftResult.error)message($('#load-message'),'Welcome gifts could not be loaded: '+giftResult.error.message,true);
  reports=reports.map(r=>({...r,reported_content:r.reported_content_snapshot||null}));
  $('#overview-reports').innerHTML=reportRows(reports.filter(r=>r.status==='new'||r.status==='reviewing').slice(0,5),true);
  $('#reports-list').innerHTML=reportRows(reports,false);
@@ -311,8 +328,35 @@ $('#ai-briefing').addEventListener('click',()=>runAiOperation('daily_briefing'))
 $('#ai-triage').addEventListener('click',()=>runAiOperation('report_triage'));
 $('#ai-refresh').addEventListener('click',()=>{message($('#ai-status'),'Secure AI endpoint is deployed. Provider readiness is checked when you request an analysis.',false);$('#ai-mode').textContent='Awaiting key';loadAiHistory();});$('#ai-history-refresh').addEventListener('click',loadAiHistory);
 
-$('#members-list').addEventListener('click',async e=>{const id=e.target.dataset.memberSave;if(!id)return;const status=document.querySelector('[data-member-status="'+CSS.escape(id)+'"]').value;const reason=document.querySelector('[data-member-reason="'+CSS.escape(id)+'"]').value.trim();const expiryValue=document.querySelector('[data-member-expiry="'+CSS.escape(id)+'"]').value;const expiresAt=expiryValue?new Date(expiryValue).toISOString():null;if(status!=='active'&&reason.length<3){alert('Please enter a clear reason (at least 3 characters).');return;}if(!confirm('Apply '+status+' status to this member? This action will be recorded in the owner audit log.'))return;e.target.disabled=true;e.target.textContent='Saving…';const {error}=await supabase.rpc('admin_set_member_status',{p_user_id:id,p_status:status,p_reason:reason||null,p_expires_at:expiresAt});if(error){alert('Could not update member: '+error.message);}else{await loadData();}e.target.disabled=false;e.target.textContent='Apply';});
-
+$('#members-list').addEventListener('click',async e=>{
+ const badgeButton=e.target.closest('[data-badge-save]');
+ if(badgeButton){
+  const id=badgeButton.dataset.badgeSave, badge=document.querySelector('[data-member-badge="'+CSS.escape(id)+'"]').value;
+  if(!confirm((badge==='none'?'Remove the verification badge from':'Set '+(badge==='founder'?'Adventure Founder':'Adventure Verified')+' badge for')+' this member?'))return;
+  badgeButton.disabled=true;const {error}=await supabase.rpc('admin_set_profile_verification',{p_user_id:id,p_badge_type:badge==='none'?null:badge});
+  if(error)alert('Badge update failed: '+error.message);else await loadData();badgeButton.disabled=false;return;
+ }
+ const giftButton=e.target.closest('[data-gift-issue]');
+ if(giftButton){
+  const id=giftButton.dataset.giftIssue,title=document.querySelector('[data-gift-title="'+CSS.escape(id)+'"]').value.trim(),giftMessage=document.querySelector('[data-gift-message="'+CSS.escape(id)+'"]').value.trim();
+  if(!title){alert('Enter a welcome gift title first.');return;}
+  if(!confirm('Send this welcome gift to the selected Adventure member?'))return;
+  giftButton.disabled=true;const {error}=await supabase.rpc('admin_issue_welcome_gift',{p_user_id:id,p_title:title,p_message:giftMessage});
+  if(error)alert('Welcome gift could not be issued: '+error.message);else await loadData();giftButton.disabled=false;return;
+ }
+ const revokeButton=e.target.closest('[data-gift-revoke]');
+ if(revokeButton){
+  if(!confirm('Revoke this active welcome gift?'))return;
+  revokeButton.disabled=true;const {error}=await supabase.rpc('admin_revoke_welcome_gift',{p_gift_id:revokeButton.dataset.giftRevoke});
+  if(error)alert('Gift could not be revoked: '+error.message);else await loadData();revokeButton.disabled=false;return;
+ }
+ const statusButton=e.target.closest('[data-member-save]');if(!statusButton)return;
+ const id=statusButton.dataset.memberSave,status=document.querySelector('[data-member-status="'+CSS.escape(id)+'"]').value,reason=document.querySelector('[data-member-reason="'+CSS.escape(id)+'"]').value.trim(),expiryValue=document.querySelector('[data-member-expiry="'+CSS.escape(id)+'"]').value,expiresAt=expiryValue?new Date(expiryValue).toISOString():null;
+ if(status!=='active'&&reason.length<3){alert('Please enter a clear reason (at least 3 characters).');return;}
+ if(!confirm('Apply '+status+' status to this member? This action will be recorded in the owner audit log.'))return;
+ statusButton.disabled=true;statusButton.textContent='Saving…';const {error}=await supabase.rpc('admin_set_member_status',{p_user_id:id,p_status:status,p_reason:reason||null,p_expires_at:expiresAt});
+ if(error)alert('Could not update member: '+error.message);else await loadData();statusButton.disabled=false;statusButton.textContent='Apply';
+});
 
 
 async function loadAnalytics(){
