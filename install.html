@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#09090b">
+<meta name="description" content="Install Adventure on your phone for a quick, app-like way to explore people, stories, music and culture.">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./assets/adventure-icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./assets/adventure-icon.svg">
+<title>Install Adventure</title>
+<style>
+:root{color-scheme:dark;--bg:#09090b;--panel:#151518;--gold:#f0cc7b;--muted:#b8b5ad;--line:#ffffff1c}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -10%,#44351b 0,transparent 48%),var(--bg);color:#fff;font:16px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:24px 16px calc(28px + env(safe-area-inset-bottom))}
+main{width:min(100%,560px);margin:0 auto}.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:30px}.brand{font-weight:850;font-size:24px;letter-spacing:-1px}.brand span{color:var(--gold)}a{color:var(--gold)}.back{font-size:14px;text-decoration:none;border:1px solid var(--line);padding:8px 12px;border-radius:999px}
+.hero{text-align:center;padding:18px 8px 24px}.app-icon{width:104px;height:104px;border-radius:25px;box-shadow:0 12px 38px #0009}.eyebrow{color:var(--gold);font-size:12px;font-weight:800;letter-spacing:1.6px;text-transform:uppercase;margin:18px 0 6px}h1{font-size:clamp(32px,8vw,44px);line-height:1.05;letter-spacing:-1.8px;margin:0 0 12px}.lead{color:var(--muted);max-width:430px;margin:0 auto}.card{background:linear-gradient(145deg,#1b1b20,#111114);border:1px solid var(--line);border-radius:20px;padding:20px;margin:14px 0}.status{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--muted);margin-bottom:14px}.dot{width:9px;height:9px;border-radius:50%;background:#d8a943;box-shadow:0 0 0 4px #d8a94320}.primary{display:block;width:100%;border:0;border-radius:13px;padding:15px 18px;background:linear-gradient(110deg,#f5d58e,#c58d35);color:#17130a;font-weight:850;font-size:16px;cursor:pointer}.primary:disabled{opacity:.65;cursor:default}.hint{font-size:12px;color:var(--muted);margin:12px 2px 0}.steps{display:grid;gap:13px;margin-top:14px}.step{display:grid;grid-template-columns:34px 1fr;gap:12px;align-items:start}.num{width:32px;height:32px;border-radius:10px;background:#302716;color:var(--gold);display:grid;place-items:center;font-weight:850}.step strong{display:block;margin-bottom:2px}.step p{margin:0;color:var(--muted);font-size:14px}.hidden{display:none!important}.note{font-size:13px;color:var(--muted);text-align:center;margin:20px 8px 0}.note strong{color:#fff}footer{text-align:center;color:#777;font-size:12px;margin-top:26px}
+</style>
+</head>
+<body>
+<main>
+  <div class="top"><div class="brand">adventure<span>.</span></div><a class="back" href="./index.html">← Back to Adventure</a></div>
+  <section class="hero">
+    <img class="app-icon" src="./assets/adventure-icon.svg" alt="Adventure app icon">
+    <div class="eyebrow">Your world. Your adventure.</div>
+    <h1>Take Adventure<br>with you.</h1>
+    <p class="lead">Add Adventure to your phone's home screen and open it in its own app-like window. No app-store payment or download is needed.</p>
+  </section>
+  <section class="card" aria-live="polite">
+    <div class="status"><span class="dot"></span><span id="status">Checking your device…</span></div>
+    <button class="primary" id="install" type="button">Install Adventure</button>
+    <p class="hint" id="hint">Installation availability depends on your browser. Follow the steps below if the install button is unavailable.</p>
+    <div id="instructions" class="steps"></div>
+  </section>
+  <p class="note"><strong>Free to add.</strong> Adventure still uses internet for accounts, posts, messages and other live features. Some pages may not be available offline.</p>
+  <footer>Adventure · Your world. Your adventure.</footer>
+</main>
+<script>
+let deferredPrompt=null;
+const button=document.getElementById("install");
+const statusText=document.getElementById("status");
+const instructions=document.getElementById("instructions");
+const hint=document.getElementById("hint");
+const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+const isAndroid=/android/i.test(navigator.userAgent);
+const isStandalone=window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true;
+function step(n,title,body){return '<div class="step"><span class="num">'+n+'</span><div><strong>'+title+'</strong><p>'+body+'</p></div></div>';}
+if(isStandalone){
+ statusText.textContent="Adventure is already installed on this device.";
+ button.textContent="Open Adventure";
+ button.addEventListener("click",()=>location.href="./index.html");
+ instructions.innerHTML=step("✓","You're all set.","Open Adventure from your home screen whenever you like.");
+}else if(isIOS){
+ statusText.textContent="iPhone or iPad detected.";
+ button.textContent="How to install on iPhone";
+ button.addEventListener("click",()=>{instructions.scrollIntoView({behavior:"smooth",block:"center"});});
+ instructions.innerHTML=step("1","Open this page in Safari.","If you are using another browser, open the page in Safari first.")+step("2","Tap the Share button.","It is the square with an arrow pointing upward, usually at the bottom of Safari.")+step("3","Choose Add to Home Screen.","If you do not see it, scroll down in the Share menu.")+step("4","Tap Add.","Adventure will appear on your home screen. Tap its icon to open it.");
+}else if(isAndroid){
+ statusText.textContent="Android device detected.";
+ button.textContent="Install Adventure";
+ instructions.innerHTML=step("1","Use Chrome or a supported browser.","Open this page directly in Chrome for the best installation support.")+step("2","Tap Install Adventure.","If no install prompt appears, open Chrome's ⋮ menu and choose Install app or Add to Home screen.")+step("3","Confirm Install or Add.","Find the Adventure icon on your home screen or app list.");
+}else{
+ statusText.textContent="Install Adventure on your phone or computer.";
+ button.textContent="Install Adventure";
+ instructions.innerHTML=step("1","On Android, use Chrome.","Open Adventure and choose Install app from the browser menu.")+step("2","On iPhone or iPad, use Safari.","Tap Share, choose Add to Home Screen, then tap Add.")+step("3","On desktop, use your browser's install icon.","It may appear at the right side of the address bar.");
+}
+window.addEventListener("beforeinstallprompt",event=>{
+ event.preventDefault();deferredPrompt=event;
+ if(!isStandalone&&!isIOS){button.disabled=false;button.textContent="Install Adventure";hint.textContent="Your browser can install Adventure directly.";}
+});
+button.addEventListener("click",async()=>{
+ if(!deferredPrompt)return;
+ button.disabled=true;
+ try{await deferredPrompt.prompt();const choice=await deferredPrompt.userChoice;statusText.textContent=choice.outcome==="accepted"?"Adventure installation accepted.":"You can install Adventure whenever you're ready.";}
+ catch(error){statusText.textContent="Use your browser menu to install Adventure.";}
+ deferredPrompt=null;button.disabled=false;
+});
+window.addEventListener("appinstalled",()=>{statusText.textContent="Adventure was installed successfully.";button.textContent="Installed";button.disabled=true;});
+if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js").catch(()=>{}));}
+</script>
+</body>
+</html>
