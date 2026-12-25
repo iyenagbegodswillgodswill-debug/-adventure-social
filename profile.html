@@ -98,11 +98,11 @@ async function load(){
    const url=await signedMedia(post.media_path);
    if(url&&post.media_type==='video'){
     const video=document.createElement('video');video.muted=true;video.playsInline=true;video.preload='metadata';video.src=url;
-    video.onerror=async()=>{const retry=await signedMedia(post.media_path);if(retry&&retry!==video.src)video.src=retry;else tile.textContent=post.body||'Video could not be loaded';};
+    let videoRetried=false;video.onerror=async()=>{if(!videoRetried){videoRetried=true;const retry=await signedMedia(post.media_path);if(retry){video.src=retry;return;}}tile.textContent=post.body||'Video could not be loaded';};
     tile.append(video);const play=document.createElement('span');play.className='play';play.textContent='▶';tile.append(play);
    }else if(url){
     const img=document.createElement('img');img.loading='lazy';img.alt='Post photo';img.src=url;
-    img.onerror=async()=>{const retry=await signedMedia(post.media_path);if(retry&&retry!==img.src)img.src=retry;else{tile.innerHTML='';tile.textContent=post.body||'Photo could not be loaded';}};
+    let imageRetried=false;img.onerror=async()=>{if(!imageRetried){imageRetried=true;const retry=await signedMedia(post.media_path);if(retry){img.src=retry;return;}}tile.innerHTML='';tile.textContent=post.body||'Photo could not be loaded';};
     tile.append(img);
    }else{tile.textContent=post.body||'Media could not be loaded';}
   }else{tile.style.cssText='display:grid;place-items:center;padding:12px;text-decoration:none;font-size:13px;overflow-wrap:anywhere';tile.textContent=post.body||'Text post';}
